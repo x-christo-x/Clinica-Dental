@@ -1,6 +1,6 @@
 @model ClinicaDental.Models.LoginViewModel
 @{ ViewData["Title"] = "Iniciar sesión"; Layout = "_LandingLayout"; }
-<main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><span class="brand-tooth-crop" aria-hidden="true">MS</span><span>Más <strong>Sonrisa</strong></span></a>
+<main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><img class="brand-tooth-crop" src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" /><span>Más <strong>Sonrisa</strong></span></a>
 <section class="auth-card"><a class="back-link" asp-controller="Home" asp-action="Index">← Volver al inicio</a><p class="eyebrow">Qué bueno verte</p><h1>Iniciar sesión</h1><p class="auth-intro">Escribe tu correo y contraseña para continuar.</p>
 @if (TempData["Success"] != null) { <div class="auth-message success" role="status">@TempData["Success"]</div> }
 <form asp-action="Login" method="post"><input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" /><div asp-validation-summary="ModelOnly" class="auth-message error" role="alert"></div>

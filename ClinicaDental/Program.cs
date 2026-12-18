@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using ClinicaDental;
@@ -30,6 +31,14 @@ builder.Configuration["Supabase:ServiceRoleKey"] = supabaseServiceRoleKey;
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+var dataProtectionPath = Environment.GetEnvironmentVariable("DATA_PROTECTION_KEYS_PATH");
+if (!string.IsNullOrWhiteSpace(dataProtectionPath))
+{
+    Directory.CreateDirectory(dataProtectionPath);
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionPath))
+        .SetApplicationName("MasSonrisa.ClinicaDental");
+}
 builder.Services.AddHttpClient<SupabaseAuthService>((_, client) =>
 {
     // Set one validated origin for every Auth request; request paths stay relative.
@@ -37,6 +46,16 @@ builder.Services.AddHttpClient<SupabaseAuthService>((_, client) =>
 });
 builder.Services.AddHttpClient<SupabaseStorageService>();
 builder.Services.AddScoped<PatientFilesService>();
+builder.Services.AddAntiforgery(options =>
+{
+    // Use a new, stable cookie name so browsers discard tokens issued by the
+    // earlier ephemeral Render deployment/key ring.
+    options.Cookie.Name = "__Host-MasSonrisa-Antiforgery-v2";
+    options.Cookie.Path = "/";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -59,10 +78,16 @@ var connectionString = NormalizeSupabaseConnectionString(configuredConnectionStr
 builder.Services.AddDbContext<ClinicaDbContext>(options =>
 {
     options.UseNpgsql(connectionString,
-        npgsqlOptions => npgsqlOptions.EnableRetryOnFailure(
-            maxRetryCount: 5,
-            maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorCodesToAdd: null));
+        npgsqlOptions =>
+        {
+            // Keep a transient hosted-database stall from freezing the first
+            // post-login dashboard for the default 30-second command timeout.
+            npgsqlOptions.CommandTimeout(15);
+            npgsqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 3,
+                maxRetryDelay: TimeSpan.FromSeconds(5),
+                errorCodesToAdd: null);
+        });
 });
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

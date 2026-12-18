@@ -33,12 +33,47 @@ public class HomeController : Controller
         try
         {
             var today = ClinicTime.ToUtc(ClinicTime.Now.Date);
-            ViewBag.TotalPacientes = await _context.pacientes.CountAsync();
-            ViewBag.CitasHoy = await _context.citas.CountAsync(c => c.fecha_hora_inicio >= today && c.fecha_hora_inicio < today.AddDays(1) && c.estado != "CANCELADA");
-            ViewBag.CitasPendientes = await _context.citas.CountAsync(c => c.estado == "PENDIENTE" || c.estado == "CONFIRMADA");
-            ViewBag.TotalOdontologos = await _context.odontologos.CountAsync(o => o.activo);
-            ViewBag.TratamientosPendientes = await _context.tratamientos.CountAsync(t => t.estado == "PENDIENTE" || t.estado == "EN PROCESO");
-            upcoming = await _context.citas.Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation)
+            // Read the dashboard counters in one database round-trip instead of
+            // five sequential COUNT queries (the hosted database may be cold).
+            var connection = _context.Database.GetDbConnection();
+            var closeConnection = connection.State != System.Data.ConnectionState.Open;
+            if (closeConnection) await connection.OpenAsync(HttpContext.RequestAborted);
+            try
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandTimeout = 15;
+                command.CommandText = """
+                    SELECT
+                        (SELECT COUNT(*)::int FROM public.paciente),
+                        (SELECT COUNT(*)::int FROM public.cita WHERE fecha_hora_inicio >= @today AND fecha_hora_inicio < @tomorrow AND estado IS DISTINCT FROM 'CANCELADA'),
+                        (SELECT COUNT(*)::int FROM public.cita WHERE estado IN ('PENDIENTE', 'CONFIRMADA')),
+                        (SELECT COUNT(*)::int FROM public.odontologo WHERE activo = TRUE),
+                        (SELECT COUNT(*)::int FROM public.tratamiento WHERE estado IN ('PENDIENTE', 'EN PROCESO'))
+                    """;
+                var todayParameter = command.CreateParameter();
+                todayParameter.ParameterName = "today";
+                todayParameter.Value = today;
+                command.Parameters.Add(todayParameter);
+                var tomorrowParameter = command.CreateParameter();
+                tomorrowParameter.ParameterName = "tomorrow";
+                tomorrowParameter.Value = today.AddDays(1);
+                command.Parameters.Add(tomorrowParameter);
+                await using var reader = await command.ExecuteReaderAsync(HttpContext.RequestAborted);
+                if (await reader.ReadAsync(HttpContext.RequestAborted))
+                {
+                    ViewBag.TotalPacientes = reader.GetInt32(0);
+                    ViewBag.CitasHoy = reader.GetInt32(1);
+                    ViewBag.CitasPendientes = reader.GetInt32(2);
+                    ViewBag.TotalOdontologos = reader.GetInt32(3);
+                    ViewBag.TratamientosPendientes = reader.GetInt32(4);
+                }
+            }
+            finally
+            {
+                if (closeConnection) await connection.CloseAsync();
+            }
+
+            upcoming = await _context.citas.AsNoTracking().Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation)
                 .Where(c => c.fecha_hora_inicio >= DateTime.UtcNow && c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" && c.estado != "FINALIZADA")
                 .OrderBy(c => c.fecha_hora_inicio).Take(8).ToListAsync();
             ViewBag.DbConnected = true;
