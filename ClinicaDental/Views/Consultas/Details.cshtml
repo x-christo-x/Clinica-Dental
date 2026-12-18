@@ -1,0 +1,158 @@
+@model consulta
+@{
+    ViewData["Title"] = $"Consulta #{Model.id_consulta}";
+    var diagnosticos = ViewBag.Diagnosticos as IEnumerable<diagnostico> ?? Enumerable.Empty<diagnostico>();
+    var odontograma = ViewBag.Odontograma as IEnumerable<odontograma_registro> ?? Enumerable.Empty<odontograma_registro>();
+    var tratamiento = ViewBag.Tratamiento as tratamiento;
+    var pac = Model.historia_clinica_navigation?.paciente_navigation;
+    var chart = ViewBag.OdontogramaActual as IDictionary<string, odontograma_registro> ?? new Dictionary<string, odontograma_registro>();
+    var plannedTeeth = ViewBag.DientesProgramados as IEnumerable<string> ?? Enumerable.Empty<string>();
+    var permanentRows = new[]
+    {
+        new[] { "18", "17", "16", "15", "14", "13", "12", "11" },
+        new[] { "21", "22", "23", "24", "25", "26", "27", "28" },
+        new[] { "48", "47", "46", "45", "44", "43", "42", "41" },
+        new[] { "31", "32", "33", "34", "35", "36", "37", "38" }
+    };
+    var primaryRows = new[]
+    {
+        new[] { "55", "54", "53", "52", "51" }, new[] { "61", "62", "63", "64", "65" },
+        new[] { "85", "84", "83", "82", "81" }, new[] { "71", "72", "73", "74", "75" }
+    };
+    var age = pac == null ? 18 : ClinicTime.Now.Year - pac.fecha_nacimiento.Year - (pac.fecha_nacimiento.Date > ClinicTime.Now.Date.AddYears(-(ClinicTime.Now.Year - pac.fecha_nacimiento.Year)) ? 1 : 0);
+    var initialDentition = age < 12 ? "TEMPORAL" : "PERMANENTE";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">Consulta #@Model.id_consulta</h2>
+    <div class="d-flex gap-2">
+        @if (tratamiento == null)
+        {
+            <a asp-controller="Tratamientos" asp-action="Create" asp-route-consultaId="@Model.id_consulta" class="btn btn-success">
+                <i class="bi bi-bandaid me-1"></i>Crear Plan de Tratamiento
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Tratamientos" asp-action="Details" asp-route-id="@tratamiento.id_tratamiento" class="btn btn-info text-white">
+                Ver Tratamiento #@tratamiento.id_tratamiento
+            </a>
+        }
+        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4"><strong>Paciente:</strong> @(pac != null ? $"{pac.apellidos}, {pac.nombres}" : "-")</div>
+            <div class="col-md-4"><strong>Odontólogo:</strong> @(Model.odontologo_navigation != null ? $"Dr(a). {Model.odontologo_navigation.apellidos}" : "-")</div>
+        <div class="col-md-4"><strong>Fecha:</strong> @ClinicTime.FromUtc(Model.fecha_atencion).ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+        <hr />
+        <p class="mb-1"><strong>Motivo:</strong> @Model.motivo_consulta</p>
+        <p class="mb-1"><strong>Evaluación:</strong> @(Model.evaluacion_clinica ?? "-")</p>
+        <p class="mb-0"><strong>Evolución:</strong> @(Model.evolucion_clinica ?? "-")</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Diagnósticos</div>
+            <div class="card-body">
+                @foreach (var d in diagnosticos)
+                {
+                    <div class="border-bottom pb-2 mb-2">
+                        <strong>@(d.codigo_cie ?? "S/C")</strong> - @d.descripcion
+                    </div>
+                }
+                <form asp-action="AgregarDiagnostico" method="post" class="mt-3">
+                    <input type="hidden" name="id_consulta" value="@Model.id_consulta" />
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <input type="text" name="codigo_cie" class="form-control form-control-sm" placeholder="Código CIE (opc.)" />
+                        </div>
+                        <div class="col-md-8">
+                            <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Descripción del diagnóstico" required />
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-sm btn-primary">Agregar Diagnóstico</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm odontogram-card" data-odontogram data-initial-dentition="@initialDentition">
+            <div class="card-header bg-white fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2"><span>Odontograma</span><span class="text-muted small">Piezas FDI · selecciona un diente</span></div>
+            <div class="card-body">
+                <div class="dentition-tabs" role="group" aria-label="Seleccionar dentición">
+                    <button type="button" data-select-dentition="PERMANENTE" aria-pressed="@(initialDentition == "PERMANENTE")">Permanente (32)</button>
+                    <button type="button" data-select-dentition="TEMPORAL" aria-pressed="@(initialDentition == "TEMPORAL")">Temporal (20)</button>
+                </div>
+                <div class="dental-chart" data-dentition="PERMANENTE" aria-label="Dentición permanente">
+                    @for (var row = 0; row < 4; row++)
+                    {
+                        <div class="dental-row @(row >= 2 ? "lower-arch" : "upper-arch")" aria-label="@(row == 0 ? "Superior derecha del paciente" : row == 1 ? "Superior izquierda del paciente" : row == 2 ? "Inferior derecha del paciente" : "Inferior izquierda del paciente")">
+                            @if (row is 0 or 2) { <span class="quadrant-label">@(row == 0 ? "18–11" : "48–41")</span> }
+                            @foreach (var tooth in permanentRows[row])
+                            {
+                                var key = $"PERMANENTE-{tooth}";
+                                chart.TryGetValue(key, out var entry);
+                                var toothState = entry?.estado_pieza ?? "SIN EVALUAR";
+                                var isAbsent = toothState == "AUSENTE";
+                                var isHealthy = toothState is "SANO" or "RESTAURADO" or "SELLANTE";
+                                var isUrgent = entry?.prioridad == "URGENTE" && !isAbsent;
+                                var isPlanned = (plannedTeeth.Contains(tooth) || entry?.prioridad == "PROGRAMAR" || toothState is "CARIES" or "EN_TRATAMIENTO" or "ENDODONCIA" or "CORONA" or "EXTRACCION") && !isAbsent && !isUrgent && !isHealthy;
+                                var toothClass = isAbsent ? "tooth-absent" : isUrgent ? "tooth-urgent" : isPlanned ? "tooth-planned" : isHealthy ? "tooth-healthy" : "tooth-unassessed";
+                                var stateLabel = isUrgent ? "Atención inmediata" : isPlanned ? "Tratamiento por programar" : isAbsent ? "Pieza ausente" : isHealthy ? "En buen estado" : "Sin evaluar";
+                                <button type="button" class="dental-tooth @toothClass" data-tooth="@tooth" data-dentition="PERMANENTE" data-state="@toothState" aria-label="Pieza @tooth: @stateLabel" title="Pieza @tooth · @stateLabel"><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 5C3 8 3 16 6 22c2 5 4 12 5 18 .4 3 3 4 5 1l4-8 4 8c2 3 5 2 5-1 1-6 3-13 5-18 3-6 3-14-2-17-4-3-8-1-12 1C16 4 12 2 8 5z" /></svg><span>@tooth</span></button>
+                            }
+                            @if (row is 1 or 3) { <span class="quadrant-label">@(row == 1 ? "21–28" : "31–38")</span> }
+                        </div>
+                    }
+                </div>
+                <div class="dental-chart" data-dentition="TEMPORAL" aria-label="Dentición temporal" hidden>
+                    @for (var row = 0; row < 4; row++)
+                    {
+                        <div class="dental-row @(row >= 2 ? "lower-arch" : "upper-arch")" aria-label="@(row == 0 ? "Superior derecha del paciente" : row == 1 ? "Superior izquierda del paciente" : row == 2 ? "Inferior derecha del paciente" : "Inferior izquierda del paciente")">
+                            @if (row is 0 or 2) { <span class="quadrant-label">@(row == 0 ? "55–51" : "85–81")</span> }
+                            @foreach (var tooth in primaryRows[row])
+                            {
+                                var key = $"TEMPORAL-{tooth}";
+                                chart.TryGetValue(key, out var entry);
+                                var toothState = entry?.estado_pieza ?? "SIN EVALUAR";
+                                var isAbsent = toothState == "AUSENTE";
+                                var isHealthy = toothState is "SANO" or "RESTAURADO" or "SELLANTE";
+                                var isUrgent = entry?.prioridad == "URGENTE" && !isAbsent;
+                                var isPlanned = (plannedTeeth.Contains(tooth) || entry?.prioridad == "PROGRAMAR" || toothState is "CARIES" or "EN_TRATAMIENTO" or "ENDODONCIA" or "CORONA" or "EXTRACCION") && !isAbsent && !isUrgent && !isHealthy;
+                                var toothClass = isAbsent ? "tooth-absent" : isUrgent ? "tooth-urgent" : isPlanned ? "tooth-planned" : isHealthy ? "tooth-healthy" : "tooth-unassessed";
+                                var stateLabel = isUrgent ? "Atención inmediata" : isPlanned ? "Tratamiento por programar" : isAbsent ? "Pieza ausente" : isHealthy ? "En buen estado" : "Sin evaluar";
+                                <button type="button" class="dental-tooth @toothClass" data-tooth="@tooth" data-dentition="TEMPORAL" data-state="@toothState" aria-label="Pieza @tooth: @stateLabel" title="Pieza @tooth · @stateLabel"><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 5C3 8 3 16 6 22c2 5 4 12 5 18 .4 3 3 4 5 1l4-8 4 8c2 3 5 2 5-1 1-6 3-13 5-18 3-6 3-14-2-17-4-3-8-1-12 1C16 4 12 2 8 5z" /></svg><span>@tooth</span></button>
+                            }
+                            @if (row is 1 or 3) { <span class="quadrant-label">@(row == 1 ? "61–65" : "71–75")</span> }
+                        </div>
+                    }
+                </div>
+                <div class="odontogram-legend" aria-label="Leyenda del odontograma"><span><i class="legend-tooth healthy"></i>Buen estado</span><span><i class="legend-tooth planned"></i>Tratamiento por programar</span><span><i class="legend-tooth urgent"></i>Atención inmediata</span><span><i class="legend-tooth absent"></i>Ausente</span><span><i class="legend-tooth unassessed"></i>Sin evaluar</span></div>
+                <div class="tooth-selection" aria-live="polite">Seleccionada: <strong data-selected-tooth>ninguna</strong></div>
+                <form asp-action="AgregarOdontograma" method="post" class="odontogram-form">
+                    <input type="hidden" name="id_consulta" value="@Model.id_consulta" /><input type="hidden" name="id_historia_clinica" value="@Model.id_historia_clinica" />
+                    <input type="hidden" name="tipo_denticion" data-selected-dentition value="@initialDentition" /><input type="hidden" name="pieza_fdi" data-selected-piece required />
+                    <div class="row g-2"><div class="col-md-4"><label class="form-label" for="tooth-zone">Cara del diente</label><select id="tooth-zone" name="zona_cara" class="form-select"><option value="GENERAL">General</option><option value="OCLUSAL">Oclusal</option><option value="VESTIBULAR">Vestibular</option><option value="PALATINA">Palatina</option><option value="LINGUAL">Lingual</option><option value="MESIAL">Mesial</option><option value="DISTAL">Distal</option></select></div>
+                    <div class="col-md-4"><label class="form-label" for="tooth-state">Estado clínico</label><select id="tooth-state" name="estado_pieza" class="form-select"><option value="CARIES">Caries</option><option value="RESTAURADO">Restaurado</option><option value="EN_TRATAMIENTO">En tratamiento</option><option value="ENDODONCIA">Endodoncia</option><option value="CORONA">Corona</option><option value="EXTRACCION">Extracción</option><option value="AUSENTE">Ausente</option><option value="SELLANTE">Sellante</option><option value="SANO">Sano</option></select></div>
+                    <div class="col-md-4"><label class="form-label" for="tooth-priority">Prioridad</label><select id="tooth-priority" name="prioridad" class="form-select"><option value="PROGRAMAR">Programar</option><option value="RUTINA">Rutina / control</option><option value="URGENTE">Atención inmediata</option></select></div>
+                    <div class="col-12"><label class="form-label" for="tooth-observation">Observación clínica</label><input id="tooth-observation" type="text" name="observacion" class="form-control" maxlength="250" placeholder="Nota breve sobre esta pieza" /></div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary" data-save-tooth disabled>Guardar registro de la pieza</button></div></div>
+                </form>
+                <div class="table-responsive mt-4"><table class="table table-sm"><thead class="table-light"><tr><th>Pieza</th><th>Estado</th><th>Prioridad</th><th>Cara</th><th>Registro</th></tr></thead><tbody>
+                    @foreach (var o in odontograma) { <tr><td>@o.pieza_fdi</td><td>@o.estado_pieza</td><td>@o.prioridad</td><td>@o.zona_cara</td><td>@ClinicTime.FromUtc(o.fecha_registro).ToString("dd/MM/yyyy HH:mm")</td></tr> }
+                    @if (!odontograma.Any()) { <tr><td colspan="5" class="text-muted text-center">Sin registros en esta consulta.</td></tr> }
+                </tbody></table></div>
+            </div>
+        </div>
+    </div>
+</div>

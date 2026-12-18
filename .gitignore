@@ -1,0 +1,66 @@
+# =============================================================================
+# .gitignore - ClinicaDental (ASP.NET Core MVC + EF Core + PostgreSQL)
+# =============================================================================
+
+## Build outputs
+bin/
+obj/
+out/
+[Bb]in/
+[Oo]bj/
+
+## Visual Studio
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+## Publish output
+publish/
+Publish/
+
+## NuGet
+*.nupkg
+*.nupkg.symbols
+*/packages/*.nupkg
+nuget.config
+
+## .NET Core / SDK
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Test output
+TestResults/
+*.trx
+
+## Logs
+*.log
+logs/
+
+## Databases
+*.db
+*.db-journal
+*.sqlite
+
+## Environment / secrets (no subir archivos con credenciales reales)
+appsettings.json
+appsettings.Development.json
+appsettings.Production.json
+!.gitattributes
+
+## Docker
+.dockerignore
+Dockerfile.d
+docker-compose.override.yml
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Temporary
+*.tmp
+*.temp

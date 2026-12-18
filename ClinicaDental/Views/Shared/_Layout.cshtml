@@ -1,0 +1,120 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Clínica Dental</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ClinicaDental.styles.css" asp-append-version="true" />
+</head>
+<body class="bg-light">
+    <header>
+        @{ var currentController = ViewContext.RouteData.Values["controller"]?.ToString(); }
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">
+                    <img class="tooth-mark me-2" src="https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-diente.png" alt="" />Más Sonrisa
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Mostrar menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        @if (User.IsInRole("Paciente"))
+                        {
+                            <li class="nav-item"><a class="nav-link @(currentController == "PacientePortal" ? "active" : "")" aria-current="@(currentController == "PacientePortal" ? "page" : null)" asp-controller="PacientePortal" asp-action="Index"><i class="bi bi-calendar-check me-1"></i>Mis citas</a></li>
+                        }
+                        else
+                        {
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" ? "active" : "")" aria-current="@(currentController == "Home" ? "page" : null)" asp-controller="Home" asp-action="Dashboard">
+                                <i class="bi bi-speedometer2 me-1"></i>Inicio
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Citas" ? "active" : "")" aria-current="@(currentController == "Citas" ? "page" : null)" asp-controller="Citas" asp-action="Index">
+                                <i class="bi bi-calendar-check me-1"></i>Citas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Pacientes" ? "active" : "")" aria-current="@(currentController == "Pacientes" ? "page" : null)" asp-controller="Pacientes" asp-action="Index">
+                                <i class="bi bi-people me-1"></i>Pacientes
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Consultas" ? "active" : "")" aria-current="@(currentController == "Consultas" ? "page" : null)" asp-controller="Consultas" asp-action="Index">
+                                <i class="bi bi-clipboard2-pulse me-1"></i>Consultas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Tratamientos" ? "active" : "")" aria-current="@(currentController == "Tratamientos" ? "page" : null)" asp-controller="Tratamientos" asp-action="Index">
+                                <i class="bi bi-bandaid me-1"></i>Tratamientos
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Pagos" ? "active" : "")" aria-current="@(currentController == "Pagos" ? "page" : null)" asp-controller="Pagos" asp-action="Index">
+                                <i class="bi bi-cash-coin me-1"></i>Pagos
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle @(new[] { "Odontologos", "Especialidades", "Servicios" }.Contains(currentController) ? "active" : "")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-gear me-1"></i>Catálogos
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-controller="Odontologos" asp-action="Index">Odontólogos</a></li>
+                                <li><a class="dropdown-item" asp-controller="Especialidades" asp-action="Index">Especialidades</a></li>
+                                <li><a class="dropdown-item" asp-controller="Servicios" asp-action="Index">Servicios</a></li>
+                            </ul>
+                        </li>
+                        @if (User.IsInRole("Administrador"))
+                        {
+                            <li class="nav-item"><a class="nav-link @(currentController == "Admin" ? "active" : "")" aria-current="@(currentController == "Admin" ? "page" : null)" asp-controller="Admin" asp-action="Index"><i class="bi bi-people-gear me-1"></i>Usuarios</a></li>
+                        }
+                        }
+                    </ul>
+                    <div class="d-flex align-items-center gap-3 text-white">
+                        <span class="d-none d-lg-inline">@User.Identity?.Name</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-outline-light" type="submit">Cerrar sesión</button></form>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid px-4">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <main role="main" class="pb-4">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted bg-white py-3 mt-auto">
+        <div class="container-fluid px-4 d-flex justify-content-between">
+            <span>&copy; 2026 - Clínica Dental</span>
+            <span>ASP.NET Core MVC</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

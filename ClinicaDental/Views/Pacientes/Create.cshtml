@@ -1,0 +1,56 @@
+@model paciente
+@{
+    ViewData["Title"] = "Nuevo Paciente";
+}
+
+<h2 class="fw-bold mb-3">Registrar Paciente</h2>
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="nombres" class="form-label">Nombres</label>
+                    <input asp-for="nombres" class="form-control" />
+                    <span asp-validation-for="nombres" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="apellidos" class="form-label">Apellidos</label>
+                    <input asp-for="apellidos" class="form-control" />
+                    <span asp-validation-for="apellidos" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="documento" class="form-label">Documento (CI/DNI)</label>
+                    <input asp-for="documento" class="form-control" />
+                    <span asp-validation-for="documento" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="fecha_nacimiento" class="form-label">Fecha de Nacimiento</label>
+                    <input asp-for="fecha_nacimiento" type="date" class="form-control" data-birth-date />
+                    <span asp-validation-for="fecha_nacimiento" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="telefono" class="form-label">Teléfono</label>
+                    <input asp-for="telefono" class="form-control" />
+                    <span asp-validation-for="telefono" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="email" class="form-label">Correo Electrónico</label>
+                    <input asp-for="email" type="email" class="form-control" />
+                    <span asp-validation-for="email" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="direccion" class="form-label">Dirección</label>
+                    <input asp-for="direccion" class="form-control" />
+                    <span asp-validation-for="direccion" class="text-danger"></span>
+                </div>
+            </div>
+            <partial name="_GuardianFields" model="Model" />
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

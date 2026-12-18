@@ -1,0 +1,14 @@
+@model cita
+@{
+    ViewData["Title"] = "Eliminar Cita";
+}
+
+<h2 class="fw-bold text-danger mb-3">Eliminar Cita #@Model.id_cita</h2>
+<div class="alert alert-warning">
+    ¿Deseas eliminar la cita de <strong>@Model.paciente_navigation?.apellidos @Model.paciente_navigation?.nombres</strong> programada para el <strong>@ClinicTime.FromUtc(Model.fecha_hora_inicio).ToString("dd/MM/yyyy HH:mm")</strong>?
+</div>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="id_cita" />
+    <button type="submit" class="btn btn-danger">Eliminar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

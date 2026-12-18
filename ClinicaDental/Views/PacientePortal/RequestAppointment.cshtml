@@ -1,0 +1,16 @@
+@model ClinicaDental.Models.PatientAppointmentRequestViewModel
+@{ ViewData["Title"] = "Solicitar una cita"; }
+<div class="page-heading"><div><p class="eyebrow">Portal del paciente</p><h1>Solicitar una cita</h1><p class="muted-lead">Elige una opción y un horario preferido. Recepción revisará la solicitud y te confirmará la cita.</p></div><a asp-action="Index" class="btn btn-secondary">← Volver a mi portal</a></div>
+<section class="patient-appointments request-appointment-card">
+    <form asp-action="RequestAppointment" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="form-grid">
+            <div class="form-field"><label asp-for="PatientId"></label><select asp-for="PatientId" asp-items="Model.Patients" class="form-select"><option value="0">Selecciona al paciente</option></select><span asp-validation-for="PatientId" class="text-danger"></span></div>
+            <div class="form-field"><label asp-for="ServiceId"></label><select asp-for="ServiceId" asp-items="Model.Services" class="form-select"><option value="0">Selecciona el servicio</option></select><span asp-validation-for="ServiceId" class="text-danger"></span></div>
+            <div class="form-field"><label asp-for="DentistId">Profesional preferido</label><select asp-for="DentistId" asp-items="Model.Dentists" class="form-select"><option value="0">Selecciona un profesional</option></select><span asp-validation-for="DentistId" class="text-danger"></span><small class="field-help">Recepción confirmará la disponibilidad.</small></div>
+            <div class="form-field"><label asp-for="PreferredStart"></label><input asp-for="PreferredStart" type="datetime-local" class="form-control" value="@Model.PreferredStart.ToString("yyyy-MM-ddTHH:mm")" /><span asp-validation-for="PreferredStart" class="text-danger"></span></div>
+        </div>
+        <div class="request-note"><strong>¿Qué ocurre después?</strong><span>La solicitud queda como pendiente. La secretaria revisará el horario y confirmará la cita o se comunicará contigo para coordinar otro.</span></div>
+        <div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary btn-lg" type="submit">Enviar solicitud</button><a asp-action="Index" class="btn btn-secondary">Cancelar</a></div>
+    </form>
+</section>

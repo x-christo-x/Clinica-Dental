@@ -1,0 +1,49 @@
+@model cita
+@{
+    ViewData["Title"] = "Editar Cita";
+}
+
+<h2 class="fw-bold mb-3">Editar Cita #@Model.id_cita</h2>
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="id_cita" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="id_paciente" class="form-label">Paciente</label>
+                    <select asp-for="id_paciente" asp-items="ViewBag.Pacientes" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="id_odontologo" class="form-label">Odontólogo</label>
+                    <select asp-for="id_odontologo" asp-items="ViewBag.Odontologos" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="id_servicio" class="form-label">Servicio</label>
+                    <select asp-for="id_servicio" asp-items="ViewBag.Servicios" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="fecha_hora_inicio" class="form-label">Inicio</label>
+                    <input asp-for="fecha_hora_inicio" type="datetime-local" class="form-control" value="@ClinicTime.FromUtc(Model.fecha_hora_inicio).ToString("yyyy-MM-ddTHH:mm")" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="fecha_hora_fin" class="form-label">Fin</label>
+                    <input asp-for="fecha_hora_fin" type="datetime-local" class="form-control" value="@ClinicTime.FromUtc(Model.fecha_hora_fin).ToString("yyyy-MM-ddTHH:mm")" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="estado" class="form-label">Estado</label>
+                    <select asp-for="estado" asp-items="ViewBag.Estados" class="form-select"></select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="motivo_cancelacion" class="form-label">Motivo de Cancelación (si aplica)</label>
+                    <input asp-for="motivo_cancelacion" class="form-control" />
+                </div>
+            </div>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">Actualizar</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

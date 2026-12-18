@@ -1,0 +1,126 @@
+@model tratamiento
+@{
+    ViewData["Title"] = $"Tratamiento #{Model.id_tratamiento}";
+    var detalles = ViewBag.Detalles as IEnumerable<detalle_tratamiento> ?? Enumerable.Empty<detalle_tratamiento>();
+    var pagos = ViewBag.Pagos as IEnumerable<pago> ?? Enumerable.Empty<pago>();
+    decimal totalPagado = ViewBag.TotalPagado ?? 0m;
+    decimal saldo = (decimal?)ViewBag.Saldo ?? Model.total_a_pagar - totalPagado;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">Tratamiento #@Model.id_tratamiento</h2>
+    <div class="d-flex gap-2">
+        @if (saldo > 0)
+        {
+        <a asp-controller="Pagos" asp-action="Create" asp-route-tratamientoId="@Model.id_tratamiento" class="btn btn-success">
+            <i class="bi bi-cash-coin me-1"></i>Registrar Pago
+        </a>
+        }
+        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <p class="mb-1"><strong>Paciente:</strong> @(Model.paciente_navigation != null ? $"{Model.paciente_navigation.apellidos}, {Model.paciente_navigation.nombres}" : "-")</p>
+                <p class="mb-1"><strong>Descripción:</strong> @(Model.descripcion ?? "-")</p>
+                <p class="mb-0"><strong>Estado:</strong> <span class="badge bg-info text-dark">@Model.estado</span></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><span>Subtotal:</span><span>$@Model.subtotal.ToString("N2")</span></div>
+                <div class="d-flex justify-content-between"><span>Descuento (@Model.porcentaje_desc%):</span><span>-$@Model.descuento.ToString("N2")</span></div>
+                <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-1 mt-1"><span>Total a Pagar:</span><span>$@Model.total_a_pagar.ToString("N2")</span></div>
+                <div class="d-flex justify-content-between text-success"><span>Pagado:</span><span>$@totalPagado.ToString("N2")</span></div>
+                <div class="d-flex justify-content-between fw-bold text-danger"><span>Saldo Pendiente:</span><span>$@saldo.ToString("N2")</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-header bg-white fw-semibold">Servicios Incluidos</div>
+    <div class="card-body">
+        <div class="table-responsive mb-3">
+            <table class="table table-sm align-middle">
+                <thead class="table-light">
+                    <tr><th>Servicio</th><th>Pieza</th><th>Cant.</th><th>Precio Unit.</th><th>Desc.</th><th>Subtotal</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in detalles)
+                    {
+                        <tr>
+                            <td>@(d.servicio_navigation?.nombre ?? "-")</td>
+                            <td>@(d.pieza_fdi ?? "-")</td>
+                            <td>@d.cantidad</td>
+                            <td>$@d.precio_unitario.ToString("N2")</td>
+                            <td>$@d.descuento_item.ToString("N2")</td>
+                            <td class="fw-semibold">$@d.subtotal_linea.ToString("N2")</td>
+                            <td class="text-end">
+                                <form asp-action="EliminarDetalle" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id_detalle" value="@d.id_detalle_tratamiento" />
+                                    <input type="hidden" name="id_tratamiento" value="@Model.id_tratamiento" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!detalles.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted">Sin servicios agregados aún.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <form asp-action="AgregarDetalle" method="post" class="row g-2">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id_tratamiento" value="@Model.id_tratamiento" />
+            <div class="col-md-4">
+                <select name="id_servicio" asp-items="ViewBag.Servicios" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-md-2">
+                <input type="text" name="pieza_fdi" class="form-control form-control-sm" placeholder="Pieza FDI" maxlength="4" />
+            </div>
+            <div class="col-md-2">
+                <input type="number" name="cantidad" value="1" min="1" class="form-control form-control-sm" placeholder="Cant." />
+            </div>
+            <div class="col-md-2">
+                <input type="number" name="descuento_item" value="0" min="0" step="0.01" class="form-control form-control-sm" placeholder="Desc." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Agregar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold">Historial de Pagos</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Fecha</th><th>Método</th><th>Comprobante</th><th>Monto</th></tr></thead>
+            <tbody>
+                @foreach (var p in pagos)
+                {
+                    <tr>
+                        <td>@ClinicTime.FromUtc(p.fecha_pago).ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><span class="badge bg-secondary">@p.metodo_pago</span></td>
+                        <td><a asp-controller="Pagos" asp-action="ReceiptPdf" asp-route-id="@p.id_pago">@(p.nro_comprobante ?? $"REC-{p.fecha_pago:yyyyMMdd}-{p.id_pago:D6}") · Descargar PDF</a></td>
+                        <td class="fw-bold text-success">$@p.monto.ToString("N2")</td>
+                    </tr>
+                }
+                @if (!pagos.Any())
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-3">No hay pagos registrados.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

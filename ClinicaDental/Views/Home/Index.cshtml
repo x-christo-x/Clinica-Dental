@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "Tu sonrisa, en buenas manos";
+    Layout = "_LandingLayout";
+}
+
+<header class="public-header">
+    <div class="public-header-inner">
+        <a class="brand-lockup" asp-controller="Home" asp-action="Index" aria-label="Más Sonrisa, clínica dental, inicio"><img class="brand-logo-full" src="https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-completo.png" alt="Más Sonrisa Clínica Dental" /></a>
+        <nav class="public-nav" aria-label="Navegación principal"><a href="#servicios">Servicios</a><a href="#tecnologia">Tecnología</a><a href="#equipo">Nuestro equipo</a><a href="#como-funciona">Cómo funciona</a></nav>
+        <div class="public-actions"><a class="button button-outline" asp-controller="Account" asp-action="Login">Iniciar sesión</a><a class="button button-primary" asp-controller="Account" asp-action="Register">Crear cuenta</a></div>
+        <details class="mobile-menu"><summary aria-label="Abrir menú">Menú</summary><div><a href="#servicios">Servicios</a><a href="#tecnologia">Tecnología</a><a href="#equipo">Nuestro equipo</a><a asp-controller="Account" asp-action="Login">Iniciar sesión</a><a asp-controller="Account" asp-action="Register">Crear cuenta</a></div></details>
+    </div>
+</header>
+
+<main>
+    <section class="showcase-hero" id="inicio">
+        <div class="showcase-inner">
+            <div class="showcase-copy" data-reveal>
+                <p class="eyebrow"><span aria-hidden="true">◇</span> Cuidado dental pensado para ti</p>
+                <h1>Vuelve a sonreír<br />con <span>confianza.</span></h1>
+                <p class="hero-lead">Atención cercana, explicaciones claras y un equipo que te acompaña paso a paso.</p>
+                <div class="hero-actions"><a class="button button-primary button-large" asp-controller="Account" asp-action="Register"><span aria-hidden="true">▦</span> Agendar una valoración</a><a class="button button-outline button-large" href="#servicios">Conocer servicios <span aria-hidden="true">→</span></a></div>
+                <div class="showcase-highlights"><div><strong>Atención humana</strong><span>A tu ritmo y sin apuros</span></div><div><strong>Plan claro</strong><span>Pasos explicados contigo</span></div><div><strong>Portal paciente</strong><span>Citas e información en línea</span></div></div>
+            </div>
+            <div class="showcase-image hero-placeholder"><!-- URL pública de la imagen principal; deja la URL directa, sin parámetros de Unsplash. --><img src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/5b33a130-ba60-4209-a288-2879a513a59c.jfif" alt="Fotografía de la clínica dental" fetchpriority="high" /><div class="hero-photo-shade"></div><div class="floating-card card-bottom"><span class="mini-icon">◷</span><span><strong>Tu primera visita</strong><small>Atención y orientación personalizada</small></span></div></div>
+        </div>
+        <a class="scroll-cue" href="#servicios"><span>Desliza para conocer más</span><span aria-hidden="true">↓</span></a>
+    </section>
+
+    <div class="specialty-ribbon" aria-label="Áreas de atención"><span>Odontología general</span><i>✦</i><span>Ortodoncia</span><i>✦</i><span>Estética dental</span><i>✦</i><span>Salud de las encías</span><i>✦</i><span>Odontopediatría</span></div>
+
+    <section class="showcase-services" id="servicios" data-reveal>
+        <div class="showcase-section-heading"><div><p class="eyebrow">Servicios</p><h2>Atención para cada etapa<br />de tu sonrisa</h2><p class="service-intro">Conoce algunas de las áreas de atención. El profesional te orientará sobre las opciones adecuadas para ti.</p><a class="button button-primary" asp-controller="Account" asp-action="Register">Solicitar valoración <span aria-hidden="true">→</span></a></div><p class="service-desktop-intro">Conoce algunas de las áreas de atención. El profesional te orientará sobre las opciones adecuadas para ti.</p></div>
+        <div class="showcase-service-grid">
+            <article class="showcase-service"><div class="service-photo"><!-- Reemplaza por la URL de prevención. --><img src="https://images.unsplash.com/photo-1609840114035-3c981b782dfe?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Evaluación dental preventiva" loading="lazy" /></div><div class="service-copy"><span class="service-number">01 · PREVENCIÓN</span><h3>Revisión y cuidado preventivo</h3><p>Una evaluación para conocer tu salud oral y conversar sobre los siguientes pasos.</p><a asp-controller="Account" asp-action="Register">Consultar opciones <span aria-hidden="true">→</span></a></div></article>
+            <article class="showcase-service"><div class="service-photo"><!-- Reemplaza por la URL de restauración. --><img src="https://images.unsplash.com/photo-1606811971618-4486d14f3f99?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Atención odontológica restaurativa" loading="lazy" /></div><div class="service-copy"><span class="service-number">02 · RESTAURACIÓN</span><h3>Tratamientos restaurativos</h3><p>Alternativas para recuperar la función y cuidar tus piezas dentales.</p><a asp-controller="Account" asp-action="Register">Consultar opciones <span aria-hidden="true">→</span></a></div></article>
+            <article class="showcase-service"><div class="service-photo"><!-- Reemplaza por la URL de estética. --><img src="https://images.unsplash.com/photo-1609840114035-3c981b782dfe?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Sonrisa saludable" loading="lazy" /></div><div class="service-copy"><span class="service-number">03 · ESTÉTICA</span><h3>Estética dental</h3><p>Conversa con el equipo sobre opciones estéticas acordes a tus necesidades.</p><a asp-controller="Account" asp-action="Register">Consultar opciones <span aria-hidden="true">→</span></a></div></article>
+        </div>
+    </section>
+
+    <section class="showcase-technology" id="tecnologia" data-reveal>
+        <div class="technology-copy"><p class="eyebrow">Una experiencia más clara</p><h2>Entiende tu atención<br /><span>en cada paso.</span></h2><p>Consulta tus citas y documentos desde tu portal, y conversa con el equipo sobre cada etapa de tu tratamiento.</p><ol><li><b>01</b><span><strong>Evaluación</strong><small>Conoce tu situación y resuelve tus dudas.</small></span></li><li><b>02</b><span><strong>Plan de atención</strong><small>Revisa las alternativas junto al profesional.</small></span></li><li><b>03</b><span><strong>Seguimiento</strong><small>Consulta tus citas desde tu cuenta.</small></span></li></ol></div>
+        <div class="technology-placeholder"><!-- Reemplaza esta URL por una foto de tu equipo tecnológico. --><img src="https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="Tecnología y equipamiento de una clínica dental" loading="lazy" /><span class="image-chip">Tu atención, explicada con claridad</span></div>
+    </section>
+
+    <section class="showcase-team" id="equipo" data-reveal>
+        <div class="team-intro"><p class="eyebrow">Nuestro equipo</p><h2>Personas que cuidan<br />de tu bienestar</h2><p>Conoce a nuestros profesionales comprometidos con tu salud dental.</p></div>
+        <div class="team-placeholder-grid"><article><div class="image-placeholder"><!-- Reemplaza por URL autorizada del profesional. --><img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Fotografía de ejemplo de profesional" loading="lazy" /></div><div class="team-caption"><h3>Nombre del profesional</h3><p>Odontología general</p></div></article><article><div class="image-placeholder"><!-- Reemplaza por URL autorizada del profesional. --><img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Fotografía de ejemplo de profesional" loading="lazy" /></div><div class="team-caption"><h3>Nombre del profesional</h3><p>Ortodoncia</p></div></article><article><div class="image-placeholder"><!-- Reemplaza por URL autorizada del profesional. --><img src="https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Fotografía de ejemplo de profesional" loading="lazy" /></div><div class="team-caption"><h3>Nombre del profesional</h3><p>Estética dental</p></div></article></div>
+    </section>
+
+    <section class="showcase-steps" id="como-funciona" data-reveal><p class="eyebrow">Fácil y sin complicaciones</p><h2>Empezar es muy sencillo</h2><p class="steps-intro">Creamos una experiencia clara para que puedas avanzar con confianza.</p><div class="steps-list"><article><span>1</span><h3>Crea tu cuenta</h3><p>Regístrate como paciente con los datos necesarios.</p></article><article><span>2</span><h3>Coordina tu atención</h3><p>Solicita una valoración y recibe orientación del equipo.</p></article><article><span>3</span><h3>Consulta tu portal</h3><p>Revisa tus citas y documentos asociados a tu atención.</p></article></div></section>
+
+    <section class="showcase-cta" data-reveal><span class="closing-tooth" aria-hidden="true">🦷</span><div><p class="eyebrow">Tu primera visita</p><h2>Estamos aquí para ayudarte.</h2><p>Da el primer paso y conoce cómo podemos acompañarte.</p></div><div class="cta-actions"><a class="button button-white" asp-controller="Account" asp-action="Register">Crear cuenta <span aria-hidden="true">→</span></a><a class="cta-login" asp-controller="Account" asp-action="Login">Ya tengo una cuenta</a></div></section>
+</main>
+<footer class="showcase-footer"><a class="brand-lockup" asp-controller="Home" asp-action="Index"><img class="brand-logo-full" src="https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-completo.png" alt="Más Sonrisa Clínica Dental" /></a><p>Atención dental cercana y confiable.</p><a asp-controller="Home" asp-action="Privacy">Privacidad</a></footer>

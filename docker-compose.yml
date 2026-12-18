@@ -1,0 +1,46 @@
+# =============================================================================
+# docker-compose.yml - ClinicaDental (desarrollo local con PostgreSQL)
+# =============================================================================
+version: '3.8'
+
+services:
+  clinica-db:
+    image: postgres:15-alpine
+    container_name: clinica-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: clinica_dental
+    ports:
+      - "5432:5432"
+    volumes:
+      - clinica_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d clinica_dental"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  clinica-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clinica-app
+    depends_on:
+      clinica-db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      ClinicaDbConnection__0__ConnectionString: "Host=clinica-db;Port=5432;Database=clinica_dental;Username=postgres;Password=postgres;SslMode=Disable;Pooling=true;"
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./ClinicaDental:/app/ClinicaDental
+    restart: unless-stopped
+
+volumes:
+  clinica_db_data:

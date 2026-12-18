@@ -1,0 +1,50 @@
+@model odontologo
+@{
+    ViewData["Title"] = "Editar Odontólogo";
+}
+
+<h2 class="fw-bold mb-3">Editar Odontólogo</h2>
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="id_odontologo" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="nombres" class="form-label">Nombres</label>
+                    <input asp-for="nombres" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="apellidos" class="form-label">Apellidos</label>
+                    <input asp-for="apellidos" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="matricula" class="form-label">Matrícula</label>
+                    <input asp-for="matricula" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="id_especialidad" class="form-label">Especialidad</label>
+                    <select asp-for="id_especialidad" asp-items="ViewBag.Especialidades" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="telefono" class="form-label">Teléfono</label>
+                    <input asp-for="telefono" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="biografia" class="form-label">Biografía</label>
+                    <textarea asp-for="biografia" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input asp-for="activo" class="form-check-input" />
+                        <label asp-for="activo" class="form-check-label">Activo</label>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">Actualizar</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,45 @@
+@model IEnumerable<pago>
+@{
+    ViewData["Title"] = "Pagos";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0"><i class="bi bi-cash-coin text-primary me-2"></i>Pagos</h2>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Registrar Pago</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Fecha de pago</th><th>Tratamiento / atención</th><th>Paciente</th><th>Método</th><th>Comprobante</th><th>Monto</th><th class="text-end">Acciones</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var pac = item.tratamiento_navigation?.paciente_navigation;
+                    var consulta = item.tratamiento_navigation?.cita_navigation;
+                    var cita = consulta?.cita_navigation;
+                    <tr>
+                        <td>@ClinicTime.FromUtc(item.fecha_pago).ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><a asp-controller="Tratamientos" asp-action="Details" asp-route-id="@item.id_tratamiento">Tratamiento #@item.id_tratamiento</a><div class="small text-muted">@(cita?.servicio_navigation?.nombre ?? "Atención") · @(cita != null ? ClinicTime.FromUtc(cita.fecha_hora_inicio).ToString("dd/MM/yyyy HH:mm") : "sin cita asociada")</div></td>
+                        <td>@(pac != null ? $"{pac.apellidos}, {pac.nombres}" : "-")</td>
+                        <td><span class="badge bg-secondary">@item.metodo_pago</span></td>
+                        <td>@(item.nro_comprobante ?? $"REC-{item.fecha_pago:yyyyMMdd}-{item.id_pago:D6}")</td>
+                        <td class="fw-bold text-success">$@item.monto.ToString("N2")</td>
+                        <td class="text-end">
+                            <a asp-action="ReceiptPdf" asp-route-id="@item.id_pago" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF</a>
+                            <form asp-action="Delete" asp-route-id="@item.id_pago" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar este pago?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No hay pagos registrados.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

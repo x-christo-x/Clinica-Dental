@@ -1,0 +1,46 @@
+@model consulta
+@{
+    ViewData["Title"] = "Registrar Consulta";
+}
+
+<h2 class="fw-bold mb-3">Registrar Consulta Clínica</h2>
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <label asp-for="id_cita" class="form-label">Cita</label>
+                    <select asp-for="id_cita" asp-items="ViewBag.Citas" class="form-select"></select>
+                    <span asp-validation-for="id_cita" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="fecha_atencion" class="form-label">Fecha de Atención</label>
+                    <input asp-for="fecha_atencion" type="datetime-local" class="form-control" value="@ClinicTime.FromUtc(Model.fecha_atencion).ToString("yyyy-MM-ddTHH:mm")" />
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="motivo_consulta" class="form-label">Motivo de Consulta</label>
+                    <input asp-for="motivo_consulta" class="form-control" />
+                    <span asp-validation-for="motivo_consulta" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="evaluacion_clinica" class="form-label">Evaluación Clínica</label>
+                    <textarea asp-for="evaluacion_clinica" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="evolucion_clinica" class="form-label">Evolución Clínica</label>
+                    <textarea asp-for="evolucion_clinica" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                    <label asp-for="proxima_consulta_obs" class="form-label">Observaciones Próxima Consulta</label>
+                    <input asp-for="proxima_consulta_obs" class="form-control" />
+                </div>
+            </div>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">Guardar Consulta</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

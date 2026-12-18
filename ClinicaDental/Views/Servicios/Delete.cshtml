@@ -1,0 +1,12 @@
+@model servicio
+@{
+    ViewData["Title"] = "Eliminar Servicio";
+}
+
+<h2 class="fw-bold text-danger mb-3">Eliminar Servicio</h2>
+<div class="alert alert-warning">¿Deseas eliminar el servicio <strong>@Model.nombre</strong> (@Model.codigo)?</div>
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="id_servicio" />
+    <button type="submit" class="btn btn-danger">Eliminar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

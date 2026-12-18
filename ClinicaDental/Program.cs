@@ -1,0 +1,133 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using ClinicaDental;
+using ClinicaDental.Models;
+using Npgsql;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient<SupabaseAuthService>();
+builder.Services.AddHttpClient<SupabaseStorageService>();
+builder.Services.AddScoped<PatientFilesService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("public-auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 12,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+});
+
+// Configurar DbContext con PostgreSQL en Supabase
+var configuredConnectionString = builder.Configuration.GetConnectionString("ClinicaDbConnection")
+    ?? throw new InvalidOperationException("Connection string 'ClinicaDbConnection' no encontrada.");
+var connectionString = NormalizeSupabaseConnectionString(configuredConnectionString);
+
+builder.Services.AddDbContext<ClinicaDbContext>(options =>
+{
+    options.UseNpgsql(connectionString,
+        npgsqlOptions => npgsqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(30),
+            errorCodesToAdd: null));
+});
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    });
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireRole("Secretaria", "Odontologo", "Administrador")
+        .Build();
+});
+
+var app = builder.Build();
+
+// Aplicar migraciones pendientes de Entity Framework Core al iniciar (producción)
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ClinicaDbContext>();
+    try
+    {
+        dbContext.Database.Migrate();
+        Console.WriteLine("Migraciones de EF Core aplicadas correctamente.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error aplicando migraciones: {ex.Message}");
+        throw;
+    }
+}
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles(); // Usar en lugar de UseStaticAssets
+
+app.UseRouting();
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();
+
+static string NormalizeSupabaseConnectionString(string configuredValue)
+{
+    if (!Uri.TryCreate(configuredValue, UriKind.Absolute, out var uri) ||
+        (uri.Scheme != "postgresql" && uri.Scheme != "postgres"))
+    {
+        return configuredValue;
+    }
+
+    var userInfo = Uri.UnescapeDataString(uri.UserInfo);
+    var separator = userInfo.IndexOf(':');
+    if (separator <= 0 || separator == userInfo.Length - 1)
+        throw new InvalidOperationException("La URL de Supabase debe incluir usuario y contraseña.");
+
+    var database = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+    if (string.IsNullOrWhiteSpace(uri.Host) || string.IsNullOrWhiteSpace(database))
+        throw new InvalidOperationException("La URL de Supabase debe incluir servidor y base de datos.");
+
+    return new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.IsDefaultPort ? 5432 : uri.Port,
+        Database = database,
+        Username = userInfo[..separator],
+        Password = userInfo[(separator + 1)..],
+        SslMode = SslMode.Require,
+        KeepAlive = 30,
+        ConnectionLifetime = 240,
+        MaxPoolSize = 20
+    }.ConnectionString;
+}

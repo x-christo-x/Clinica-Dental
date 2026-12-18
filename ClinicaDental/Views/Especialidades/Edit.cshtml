@@ -1,0 +1,25 @@
+@model especialidad
+@{
+    ViewData["Title"] = "Editar Especialidad";
+}
+
+<h2 class="fw-bold mb-3">Editar Especialidad</h2>
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="id_especialidad" />
+            <div class="mb-3">
+                <label asp-for="nombre" class="form-label">Nombre</label>
+                <input asp-for="nombre" class="form-control" />
+                <span asp-validation-for="nombre" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="descripcion" class="form-label">Descripción</label>
+                <textarea asp-for="descripcion" class="form-control" rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Actualizar</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

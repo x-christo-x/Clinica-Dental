@@ -1,0 +1,144 @@
+@model IEnumerable<cita>
+@{
+    ViewData["Title"] = "Panel Principal";
+    bool dbConnected = ViewBag.DbConnected ?? false;
+    var citasProximas = Model ?? Enumerable.Empty<cita>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-hospital text-primary me-2"></i>Panel de Gestión Clínica</h2>
+        <p class="text-muted mb-0">Resumen general de citas, pacientes y tratamientos</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Citas" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-calendar-plus me-1"></i>Nueva Cita
+        </a>
+        <a asp-controller="Pacientes" asp-action="Create" class="btn btn-outline-primary">
+            <i class="bi bi-person-plus me-1"></i>Nuevo Paciente
+        </a>
+    </div>
+</div>
+
+@if (!dbConnected)
+{
+    <div class="alert alert-warning">
+        <h5 class="alert-heading"><i class="bi bi-database-exclamation me-2"></i>Sin conexión a la base de datos</h5>
+        <p class="mb-1">Verifica la cadena de conexión <code>ClinicaDbConnection</code> en <code>appsettings.json</code> para cargar los datos de Supabase / PostgreSQL.</p>
+        <small class="text-muted">Detalle: @ViewBag.DbError</small>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase">Pacientes</span>
+                        <h3 class="fw-bold mb-0">@ViewBag.TotalPacientes</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3">
+                        <i class="bi bi-people-fill fs-3"></i>
+                    </div>
+                </div>
+                <a asp-controller="Pacientes" asp-action="Index" class="stretched-link text-decoration-none small">Ver pacientes &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase">Citas Hoy / Pendientes</span>
+                        <h3 class="fw-bold mb-0">@ViewBag.CitasHoy <small class="fs-6 text-muted">/ @ViewBag.CitasPendientes</small></h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success rounded-3 p-3">
+                        <i class="bi bi-calendar2-check-fill fs-3"></i>
+                    </div>
+                </div>
+                <a asp-controller="Citas" asp-action="Index" class="stretched-link text-decoration-none small">Gestionar agenda &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase">Odontólogos Activos</span>
+                        <h3 class="fw-bold mb-0">@ViewBag.TotalOdontologos</h3>
+                    </div>
+                    <div class="bg-info bg-opacity-10 text-info rounded-3 p-3">
+                        <i class="bi bi-person-badge-fill fs-3"></i>
+                    </div>
+                </div>
+                <a asp-controller="Odontologos" asp-action="Index" class="stretched-link text-decoration-none small">Ver equipo &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted small text-uppercase">Tratamientos Activos</span>
+                        <h3 class="fw-bold mb-0">@ViewBag.TratamientosPendientes</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 text-warning rounded-3 p-3">
+                        <i class="bi bi-clipboard2-check-fill fs-3"></i>
+                    </div>
+                </div>
+                <a asp-controller="Tratamientos" asp-action="Index" class="stretched-link text-decoration-none small">Ver tratamientos &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-semibold"><i class="bi bi-clock-history me-2 text-primary"></i>Próximas Citas</h5>
+        <a asp-controller="Citas" asp-action="Index" class="btn btn-sm btn-outline-secondary">Ver todas</a>
+    </div>
+    <div class="card-body p-0">
+        @if (!citasProximas.Any())
+        {
+            <div class="p-4 text-center text-muted">
+                No hay citas próximas registradas.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha / Hora</th>
+                            <th>Paciente</th>
+                            <th>Odontólogo</th>
+                            <th>Servicio</th>
+                            <th>Estado</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in citasProximas)
+                        {
+                            <tr>
+                                <td>@ClinicTime.FromUtc(item.fecha_hora_inicio).ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@(item.paciente_navigation != null ? $"{item.paciente_navigation.apellidos}, {item.paciente_navigation.nombres}" : "-")</td>
+                                <td>@(item.odontologo_navigation != null ? $"Dr(a). {item.odontologo_navigation.apellidos}" : "-")</td>
+                                <td>@(item.servicio_navigation?.nombre ?? "-")</td>
+                                <td><span class="badge bg-secondary">@item.estado</span></td>
+                                <td class="text-end">
+                                    <a asp-controller="Citas" asp-action="Details" asp-route-id="@item.id_cita" class="btn btn-sm btn-outline-primary">Ver</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

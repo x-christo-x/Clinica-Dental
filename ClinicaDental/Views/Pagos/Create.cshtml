@@ -1,0 +1,43 @@
+@model pago
+@{
+    ViewData["Title"] = "Registrar Pago";
+}
+
+<h2 class="fw-bold mb-3">Registrar Pago</h2>
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="alert alert-info" role="note">Registra aquí los abonos del tratamiento indicado por el odontólogo durante la consulta. Las citas se usan para organizar la atención y no se cobran directamente desde este apartado.</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="id_tratamiento" class="form-label">Tratamiento / atención</label>
+                    <select asp-for="id_tratamiento" asp-items="ViewBag.Tratamientos" class="form-select"><option value="0">Selecciona un saldo pendiente</option></select>
+                    <span asp-validation-for="id_tratamiento" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="monto" class="form-label">Monto</label>
+                    <input asp-for="monto" type="number" step="0.01" min="0.01" class="form-control" />
+                    <span asp-validation-for="monto" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="metodo_pago" class="form-label">Método de Pago</label>
+                    <select asp-for="metodo_pago" asp-items="ViewBag.MetodosPago" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="fecha_pago" class="form-label">Fecha de Pago</label>
+                    <input asp-for="fecha_pago" type="datetime-local" class="form-control" value="@ClinicTime.FromUtc(Model.fecha_pago).ToString("yyyy-MM-ddTHH:mm")" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="observacion" class="form-label">Observación</label>
+                    <input asp-for="observacion" class="form-control" />
+                </div>
+            </div>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">Registrar Pago</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

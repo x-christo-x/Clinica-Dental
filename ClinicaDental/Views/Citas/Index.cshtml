@@ -1,0 +1,36 @@
+@model ClinicaDental.Models.AppointmentCalendarViewModel
+@{ ViewData["Title"] = "Agenda de citas"; var prev = Model.Month.AddMonths(-1); var next = Model.Month.AddMonths(1); }
+<div class="page-heading"><div><p class="eyebrow">Agenda clínica</p><h1>Citas</h1><p class="muted-lead">Elige un día para ver las citas pendientes.</p></div><a asp-action="Create" class="button button-primary button-large"><span aria-hidden="true">＋</span> Agendar cita</a></div>
+<div class="calendar-layout">
+    <section class="calendar-panel" aria-label="Calendario de citas">
+        <div class="calendar-toolbar">
+            <div><h2>@Model.MonthLabel</h2><p>Selecciona una fecha del calendario</p></div>
+            <div class="calendar-nav"><a class="calendar-arrow" asp-action="Index" asp-route-mes="@prev.Month" asp-route-anio="@prev.Year" asp-route-fecha="@Model.SelectedDate.ToString("yyyy-MM-dd")" aria-label="Mes anterior">‹</a><a class="today-button" asp-action="Index" asp-route-mes="@DateTime.Today.Month" asp-route-anio="@DateTime.Today.Year" asp-route-fecha="@DateTime.Today.ToString("yyyy-MM-dd")">Hoy</a><a class="calendar-arrow" asp-action="Index" asp-route-mes="@next.Month" asp-route-anio="@next.Year" asp-route-fecha="@Model.SelectedDate.ToString("yyyy-MM-dd")" aria-label="Mes siguiente">›</a></div>
+        </div>
+        <div class="calendar-grid calendar-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+        <div class="calendar-grid calendar-days">
+        @foreach (var day in Model.Days)
+        {
+            <a class="calendar-day @(day.IsCurrentMonth ? "" : "outside-month") @(day.IsSelected ? "selected" : "") @(day.IsToday ? "is-today" : "")" asp-action="Index" asp-route-mes="@day.Date.Month" asp-route-anio="@day.Date.Year" asp-route-fecha="@day.Date.ToString("yyyy-MM-dd")" aria-label="@day.Date.ToString("d 'de' MMMM", new System.Globalization.CultureInfo("es-ES")): @day.AppointmentCount citas pendientes" aria-current="@(day.IsSelected ? "date" : null)">
+                <span class="day-number">@day.Date.Day</span>@if (day.AppointmentCount > 0) { <span class="day-count"><span class="count-dot"></span>@day.AppointmentCount <span class="count-word">@(day.AppointmentCount == 1 ? "pendiente" : "pendientes")</span></span> }
+            </a>
+        }
+        </div>
+        <div class="calendar-legend"><span><i class="legend-dot today-dot"></i>Hoy</span><span><i class="legend-dot appointments-dot"></i>Día con citas pendientes</span></div>
+    </section>
+    <aside class="day-panel" aria-live="polite">
+        <div class="day-panel-heading"><div><p class="eyebrow">Agenda del día</p><h2>@Model.SelectedDate.ToString("dddd d 'de' MMMM", new System.Globalization.CultureInfo("es-ES"))</h2></div><span class="day-total">@Model.SelectedAppointments.Count</span></div>
+        <form asp-action="Index" method="get" class="day-filter"><input type="hidden" name="mes" value="@Model.Month.Month" /><input type="hidden" name="anio" value="@Model.Month.Year" /><input type="hidden" name="fecha" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" /><label for="estado">Mostrar</label><select name="estado" id="estado" onchange="this.form.submit()"><option value="">Pendientes y confirmadas</option>@foreach (var state in Model.States) { <option value="@state" selected="@(Model.StateFilter == state)">@state</option> }</select><noscript><button class="button button-outline" type="submit">Aplicar</button></noscript></form>
+        @if (!Model.SelectedAppointments.Any())
+        { <div class="empty-day"><span aria-hidden="true">🦷</span><h3>Un día tranquilo</h3><p>No hay citas pendientes para esta fecha.</p></div> }
+        else
+        {
+            <div class="appointment-list">
+            @foreach (var item in Model.SelectedAppointments)
+            {
+                <article class="appointment-card"><div class="appointment-time">@ClinicTime.FromUtc(item.fecha_hora_inicio).ToString("HH:mm")<span>a</span>@ClinicTime.FromUtc(item.fecha_hora_fin).ToString("HH:mm")</div><div class="appointment-info"><h3>@(item.paciente_navigation != null ? $"{item.paciente_navigation.nombres} {item.paciente_navigation.apellidos}" : "Paciente")</h3><p>@(item.servicio_navigation?.nombre ?? "Atención dental")</p><p class="dentist-name">Dr(a). @(item.odontologo_navigation?.apellidos ?? "Por asignar")</p><span class="status-chip">@item.estado</span><a class="appointment-detail" asp-action="Details" asp-route-id="@item.id_cita">Ver detalles <span aria-hidden="true">→</span></a></div></article>
+            }
+            </div>
+        }
+    </aside>
+</div>

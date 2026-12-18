@@ -1,0 +1,154 @@
+@model paciente
+@{
+    ViewData["Title"] = "Detalle de Paciente";
+    var historia = ViewBag.HistoriaClinica as historia_clinica;
+    var citas = ViewBag.Citas as IEnumerable<cita> ?? Enumerable.Empty<cita>();
+    var tratamientos = ViewBag.Tratamientos as IEnumerable<tratamiento> ?? Enumerable.Empty<tratamiento>();
+    var tutores = ViewBag.Tutores as IEnumerable<paciente_responsable> ?? Enumerable.Empty<paciente_responsable>();
+    var archivos = ViewBag.Archivos as IEnumerable<ClinicaDental.Models.PatientFileViewModel> ?? Enumerable.Empty<ClinicaDental.Models.PatientFileViewModel>();
+    var hoy = ClinicTime.Now.Date;
+    var edad = hoy.Year - Model.fecha_nacimiento.Year;
+    if (Model.fecha_nacimiento.Date > hoy.AddYears(-edad)) edad--;
+    var esMenorActual = edad < 18;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">@Model.apellidos, @Model.nombres</h2>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.id_paciente" class="btn btn-outline-primary">Editar</a>
+        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Información Personal</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Documento</dt><dd class="col-sm-8">@Model.documento</dd>
+                    <dt class="col-sm-4">Nacimiento</dt><dd class="col-sm-8">@Model.fecha_nacimiento.ToString("dd/MM/yyyy")</dd>
+                    <dt class="col-sm-4">Teléfono</dt><dd class="col-sm-8">@(Model.telefono ?? "-")</dd>
+                    <dt class="col-sm-4">Email</dt><dd class="col-sm-8">@(Model.email ?? "-")</dd>
+                    <dt class="col-sm-4">Dirección</dt><dd class="col-sm-8">@(Model.direccion ?? "-")</dd>
+                    <dt class="col-sm-4">Edad</dt><dd class="col-sm-8">@edad años</dd>
+                    <dt class="col-sm-4">Situación</dt><dd class="col-sm-8">@(esMenorActual ? "Menor de edad" : "Mayor de edad")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">@(esMenorActual ? "Padre, madre o tutor" : "Responsables registrados")</div>
+            <div class="card-body">
+                @if (!tutores.Any())
+                {
+                    <p class="@(esMenorActual ? "text-danger" : "text-muted") mb-0">@(esMenorActual ? "Falta registrar a la persona responsable. Edita el paciente para completar sus datos antes de la próxima atención." : "No hay responsables vinculados.")</p>
+                }
+                else
+                {
+                    @foreach (var link in tutores)
+                    {
+                        var tutor = link.responsable_navigation;
+                        if (tutor == null) continue;
+                        <div class="guardian-card"><div class="d-flex justify-content-between gap-2"><strong>@tutor.nombres @tutor.apellidos</strong><span class="badge @(link.consentimiento_firmado ? "bg-success" : "bg-warning text-dark")">@(link.consentimiento_firmado ? "Autorización registrada" : "Sin autorización")</span></div><div class="text-muted mt-2">@link.parentesco · Documento: @tutor.documento<br />Teléfono: @tutor.telefono<br />Correo: @(tutor.email ?? "No indicado")</div></div>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Historia Clínica</div>
+            <div class="card-body">
+                @if (historia != null)
+                {
+                    <p class="mb-1"><strong>ID Historia:</strong> HC-@historia.id_historia_clinica</p>
+                    <p class="mb-1"><strong>Alergias:</strong> @(historia.alergias ?? "Ninguna registrada")</p>
+                    <p class="mb-1"><strong>Antecedentes médicos:</strong> @(historia.antecedentes_medicos ?? "-")</p>
+                    <p class="mb-0"><strong>Medicamentos:</strong> @(historia.medicamentos_actuales ?? "-")</p>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Sin historia clínica registrada.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center"><span>Radiografías y documentos clínicos</span><span class="badge bg-light text-dark">Privados</span></div>
+            <div class="card-body">
+                <p class="text-muted">Imágenes, odontogramas anteriores o documentos que aporte el paciente. Solo el personal autorizado podrá abrirlos.</p>
+                <form asp-action="UploadFile" method="post" enctype="multipart/form-data" class="file-upload-form">
+                    <input type="hidden" name="id" value="@Model.id_paciente" />
+                    <div class="row g-2 align-items-end"><div class="col-md-5"><label for="patient-file" class="form-label">Seleccionar archivo</label><input id="patient-file" name="file" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf,.dcm" required /></div><div class="col-md-4"><label for="file-category" class="form-label">Tipo de documento</label><select id="file-category" name="categoria" class="form-select"><option>Radiografía</option><option>Odontograma externo</option><option>Otro antecedente</option></select></div><div class="col-md-3"><button class="btn btn-primary w-100" type="submit">Guardar archivo</button></div></div>
+                    <small class="form-text">JPG, PNG, WEBP, PDF o DICOM; hasta 10 MB.</small>
+                </form>
+                @if (!archivos.Any()) { <p class="text-muted text-center py-3 mb-0">Todavía no hay archivos clínicos.</p> }
+                else
+                {
+                    <div class="patient-files-list">@foreach (var file in archivos)
+                    {
+                        <div class="patient-file-row"><div class="file-type-mark" aria-hidden="true">@(file.TipoMime == "application/pdf" ? "PDF" : file.TipoMime == "application/dicom" ? "DICOM" : "IMG")</div><div class="file-description"><strong>@file.Nombre</strong><span>@file.Categoria · @file.CreadoEn.ToString("dd/MM/yyyy") · @(Math.Max(1, file.TamanoBytes / 1024)) KB</span></div>@if (!string.IsNullOrWhiteSpace(file.UrlFirmada)) { <a class="btn btn-sm btn-outline-primary" href="@file.UrlFirmada" target="_blank" rel="noopener noreferrer">Abrir</a> }<form asp-action="DeleteFile" method="post" onsubmit="return confirm('¿Eliminar este archivo clínico?')"><input type="hidden" name="id" value="@file.IdArchivo" /><input type="hidden" name="patientId" value="@Model.id_paciente" /><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Eliminar @file.Nombre">Eliminar</button></form></div>
+                    }</div>
+                }
+            </div>
+        </div>
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span>Historial de Citas</span>
+                <a asp-controller="Citas" asp-action="Create" class="btn btn-sm btn-primary">Agendar Cita</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th>Fecha</th><th>Odontólogo</th><th>Servicio</th><th>Estado</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in citas)
+                        {
+                            <tr>
+                                <td>@ClinicTime.FromUtc(c.fecha_hora_inicio).ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@c.odontologo_navigation?.apellidos</td>
+                                <td>@c.servicio_navigation?.nombre</td>
+                                <td><span class="badge bg-secondary">@c.estado</span></td>
+                                <td><a asp-controller="Citas" asp-action="Details" asp-route-id="@c.id_cita" class="btn btn-sm btn-link">Ver</a></td>
+                            </tr>
+                        }
+                        @if (!citas.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">Sin citas.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Tratamientos</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th>#</th><th>Descripción</th><th>Total</th><th>Estado</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in tratamientos)
+                        {
+                            <tr>
+                                <td>#@t.id_tratamiento</td>
+                                <td>@(t.descripcion ?? "-")</td>
+                                <td>$@t.total_a_pagar.ToString("N2")</td>
+                                <td><span class="badge bg-info text-dark">@t.estado</span></td>
+                                <td><a asp-controller="Tratamientos" asp-action="Details" asp-route-id="@t.id_tratamiento" class="btn btn-sm btn-link">Ver</a></td>
+                            </tr>
+                        }
+                        @if (!tratamientos.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">Sin tratamientos.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

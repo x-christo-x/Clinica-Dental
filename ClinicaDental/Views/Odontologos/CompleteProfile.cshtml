@@ -1,0 +1,24 @@
+@model odontologo
+@{
+    ViewData["Title"] = "Completar ficha profesional";
+}
+<div class="page-heading">
+    <div><p class="eyebrow">Alta de profesional</p><h1>Completar ficha de odontólogo</h1><p class="muted-lead">El usuario @ViewBag.UsuarioNombre (@ViewBag.UsuarioEmail) ya tiene el rol Odontólogo. Completa sus datos profesionales para que aparezca en el catálogo y pueda asignarse a citas.</p></div>
+    <a asp-controller="Admin" asp-action="Index" class="btn btn-secondary">← Volver a usuarios</a>
+</div>
+<section class="card border-0 shadow-sm"><div class="card-body p-4">
+    <form asp-action="CompleteProfile" method="post">
+        <input asp-for="id_usuario" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="nombres" class="form-label">Nombres profesionales</label><input asp-for="nombres" class="form-control" autocomplete="given-name" /><span asp-validation-for="nombres" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="apellidos" class="form-label">Apellidos</label><input asp-for="apellidos" class="form-control" autocomplete="family-name" /><span asp-validation-for="apellidos" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="matricula" class="form-label">Matrícula profesional</label><input asp-for="matricula" class="form-control" autocomplete="off" /><span asp-validation-for="matricula" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="id_especialidad" class="form-label">Especialidad</label><select asp-for="id_especialidad" asp-items="ViewBag.Especialidades" class="form-select"><option value="0">Selecciona una especialidad</option></select><span asp-validation-for="id_especialidad" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="telefono" class="form-label">Teléfono de contacto (opcional)</label><input asp-for="telefono" class="form-control" inputmode="tel" /><span asp-validation-for="telefono" class="text-danger"></span></div>
+            <div class="col-12"><label asp-for="biografia" class="form-label">Presentación profesional (opcional)</label><textarea asp-for="biografia" class="form-control" rows="4"></textarea><span asp-validation-for="biografia" class="text-danger"></span></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4"><button type="submit" class="btn btn-primary btn-lg">Guardar ficha y abrir odontólogos</button><a asp-controller="Admin" asp-action="Index" class="btn btn-secondary btn-lg">Cancelar</a></div>
+    </form>
+</div></section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

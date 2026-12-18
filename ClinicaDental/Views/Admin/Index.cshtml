@@ -1,0 +1,11 @@
+@model IEnumerable<ClinicaDental.Models.Entities.usuario>
+@{ ViewData["Title"] = "Administrar usuarios"; var roles = (IEnumerable<ClinicaDental.Models.Entities.rol>)ViewBag.Roles; var patients = (IDictionary<int, ClinicaDental.Models.Entities.paciente>)ViewBag.Pacientes; }
+<div class="page-heading"><div><p class="eyebrow">Administración</p><h1>Usuarios y roles</h1><p class="muted-lead">Las cuentas nuevas se crean siempre como pacientes.</p></div></div>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Usuario</th><th>Paciente</th><th>Acceso</th><th>Rol actual</th><th>Cambiar rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+@foreach (var user in Model)
+{
+    patients.TryGetValue(user.id_usuario, out var patient);
+    <tr><td><strong>@user.username</strong><br /><span class="text-muted">@user.email</span></td><td>@(patient == null ? "—" : $"{patient.nombres} {patient.apellidos}")</td><td><span class="badge @(user.auth_id.HasValue ? "bg-success" : "bg-warning text-dark")">@(user.auth_id.HasValue ? "Vinculado a Auth" : "Sin vincular")</span></td><td><span class="badge bg-primary">@(user.rol_navigation?.nombre ?? "Sin rol")</span></td>
+    <td><form asp-action="ChangeRole" method="post" class="role-form"><input type="hidden" name="id" value="@user.id_usuario" /><select name="roleId" aria-label="Nuevo rol para @user.username">@foreach (var role in roles) { <option value="@role.id_rol" selected="@(user.id_rol == role.id_rol)">@role.nombre</option> }</select><button type="submit" class="button button-outline">Guardar</button></form></td><td>@(user.activo ? "Activo" : "Inactivo")</td><td><form asp-action="DeleteUser" method="post" onsubmit="return confirm('¿Confirma que desea eliminar este usuario? Se eliminará su acceso de Supabase y se conservarán sus registros clínicos.');"><input type="hidden" name="id" value="@user.id_usuario" /><button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar</button></form></td></tr>
+}
+</tbody></table></div></div>

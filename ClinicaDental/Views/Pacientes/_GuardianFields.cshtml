@@ -1,0 +1,14 @@
+@model paciente
+<fieldset id="guardian-fields" class="guardian-fields" hidden="@(Model.es_menor ? null : "hidden")">
+    <legend>Padre, madre o tutor</legend>
+    <p class="field-help">Para pacientes menores de 18 años es necesario registrar a la persona responsable y dejar constancia de su autorización.</p>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="tutor_nombres" class="form-label">Nombres del responsable</label><input asp-for="tutor_nombres" class="form-control" data-guardian-required /><span asp-validation-for="tutor_nombres" class="text-danger"></span></div>
+        <div class="col-md-6"><label asp-for="tutor_apellidos" class="form-label">Apellidos del responsable</label><input asp-for="tutor_apellidos" class="form-control" data-guardian-required /><span asp-validation-for="tutor_apellidos" class="text-danger"></span></div>
+        <div class="col-md-4"><label asp-for="tutor_documento" class="form-label">Documento del responsable</label><input asp-for="tutor_documento" class="form-control" data-guardian-required /><span asp-validation-for="tutor_documento" class="text-danger"></span></div>
+        <div class="col-md-4"><label asp-for="tutor_telefono" class="form-label">Teléfono del responsable</label><input asp-for="tutor_telefono" class="form-control" inputmode="tel" data-guardian-required /><span asp-validation-for="tutor_telefono" class="text-danger"></span></div>
+        <div class="col-md-4"><label asp-for="tutor_email" class="form-label">Correo del responsable (opcional)</label><input asp-for="tutor_email" class="form-control" type="email" /><span asp-validation-for="tutor_email" class="text-danger"></span></div>
+        <div class="col-md-6"><label asp-for="tutor_parentesco" class="form-label">Parentesco</label><select asp-for="tutor_parentesco" class="form-select" data-guardian-required><option value="">Selecciona</option><option>Madre</option><option>Padre</option><option>Tutor Legal</option><option>Otro</option></select><span asp-validation-for="tutor_parentesco" class="text-danger"></span></div>
+    </div>
+    <label class="consent-row mt-3"><input asp-for="tutor_consentimiento" data-guardian-required /> Confirmo que soy responsable del menor y autorizo el registro de su información para su atención clínica.</label><span asp-validation-for="tutor_consentimiento" class="text-danger"></span>
+</fieldset>

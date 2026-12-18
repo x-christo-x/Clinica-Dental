@@ -1,0 +1,75 @@
+@model IEnumerable<paciente>
+@{
+    ViewData["Title"] = "Pacientes";
+    var tutores = ViewBag.TutoresPrincipales as IDictionary<int, responsable> ?? new Dictionary<int, responsable>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>Pacientes</h2>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Nuevo Paciente</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="text" name="buscar" value="@ViewBag.Buscar" class="form-control" placeholder="Buscar por nombre, apellido o documento..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>Buscar</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Documento</th>
+                    <th>Apellidos y Nombres</th>
+                    <th>Teléfono</th>
+                    <th>Email</th>
+                    <th>Menor</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><span class="fw-semibold">@item.documento</span></td>
+                        <td>@item.apellidos, @item.nombres</td>
+                        <td>@(item.telefono ?? "-")</td>
+                        <td>@(item.email ?? "-")</td>
+                        <td>
+                            @if (item.es_menor)
+                            {
+                                <span class="badge bg-info text-dark">Menor · @((DateTime.Today.Year - item.fecha_nacimiento.Year) - (item.fecha_nacimiento.Date > DateTime.Today.AddYears(-(DateTime.Today.Year - item.fecha_nacimiento.Year)) ? 1 : 0)) años</span>
+                                @if (tutores.TryGetValue(item.id_paciente, out var guardian))
+                                {
+                                    <div class="small mt-1">Tutor: @guardian.nombres @guardian.apellidos<br /><span class="text-muted">@guardian.telefono</span></div>
+                                }
+                                else
+                                {
+                                    <div class="small text-danger mt-1">Tutor sin registrar</div>
+                                }
+                            }
+                            else
+                            {
+                                <span class="badge bg-light text-dark">No</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-info">Ver</a>
+                            <a asp-action="Edit" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-primary">Editar</a>
+                            <a asp-action="Delete" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No se encontraron pacientes.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

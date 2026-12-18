@@ -1,0 +1,205 @@
+using ClinicaDental.Models;
+using ClinicaDental.Models.Entities;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using System.Security.Claims;
+using System.Globalization;
+using System.Text;
+
+namespace ClinicaDental.Controllers;
+
+public class PagosController : Controller
+{
+    private static readonly string[] Metodos = { "EFECTIVO", "QR", "TRANSFERENCIA", "TARJETA" };
+    private readonly ClinicaDbContext _context;
+    public PagosController(ClinicaDbContext context) => _context = context;
+
+    public async Task<IActionResult> Index()
+    {
+        var pagos = await _context.pagos.AsNoTracking()
+            .Include(p => p.tratamiento_navigation).ThenInclude(t => t!.paciente_navigation)
+            .Include(p => p.tratamiento_navigation).ThenInclude(t => t!.cita_navigation)
+                .ThenInclude(c => c!.cita_navigation).ThenInclude(c => c!.servicio_navigation)
+            .OrderByDescending(p => p.fecha_pago).ToListAsync();
+        return View(pagos);
+    }
+
+    public async Task<IActionResult> Create(int? tratamientoId)
+    {
+        var model = new pago { id_tratamiento = tratamientoId ?? 0, fecha_pago = ClinicTime.Now, metodo_pago = "EFECTIVO" };
+        await LoadOptions(model.id_tratamiento, model.metodo_pago);
+        return View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(pago model)
+    {
+        var treatment = await _context.tratamientos.FirstOrDefaultAsync(t => t.id_tratamiento == model.id_tratamiento);
+        if (treatment == null) ModelState.AddModelError(nameof(model.id_tratamiento), "Seleccione un tratamiento válido.");
+        if (treatment?.estado == "ANULADO") ModelState.AddModelError(nameof(model.id_tratamiento), "No se pueden registrar pagos para un tratamiento anulado.");
+        model.monto = decimal.Round(model.monto, 2, MidpointRounding.AwayFromZero);
+        if (model.monto <= 0) ModelState.AddModelError(nameof(model.monto), "El monto debe ser mayor que cero.");
+        if (!Metodos.Contains(model.metodo_pago)) ModelState.AddModelError(nameof(model.metodo_pago), "Seleccione un método válido.");
+        if (treatment != null)
+        {
+            var paid = await _context.pagos.Where(p => p.id_tratamiento == treatment.id_tratamiento).SumAsync(p => (decimal?)p.monto) ?? 0m;
+            var balance = treatment.total_a_pagar - paid;
+            if (balance <= 0) ModelState.AddModelError(nameof(model.id_tratamiento), "El tratamiento ya está pagado por completo.");
+            else if (model.monto > balance) ModelState.AddModelError(nameof(model.monto), $"El monto supera el saldo disponible ({balance:N2}).");
+        }
+        if (!ModelState.IsValid)
+        {
+            await LoadOptions(model.id_tratamiento, model.metodo_pago);
+            return View(model);
+        }
+
+        model.fecha_pago = ClinicTime.ToUtc(model.fecha_pago);
+        model.metodo_pago = model.metodo_pago.Trim().ToUpperInvariant();
+        model.nro_comprobante = $"REC-{ClinicTime.Now:yyyyMMdd}-{Guid.NewGuid():N}"[..25].ToUpperInvariant();
+        model.observacion = string.IsNullOrWhiteSpace(model.observacion) ? null : model.observacion.Trim();
+        if (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var authId))
+            model.id_usuario = await _context.usuarios.Where(u => u.auth_id == authId).Select(u => (int?)u.id_usuario).FirstOrDefaultAsync();
+        _context.pagos.Add(model);
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.GetBaseException() is PostgresException pg && pg.SqlState == "P0001")
+        {
+            ModelState.AddModelError(nameof(model.monto), "El saldo o estado del tratamiento cambió. Revíselo e intente de nuevo.");
+            await LoadOptions(model.id_tratamiento, model.metodo_pago);
+            return View(model);
+        }
+        TempData["Success"] = "Pago registrado.";
+        return RedirectToAction("Details", "Tratamientos", new { id = treatment!.id_tratamiento });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var payment = await _context.pagos.FirstOrDefaultAsync(p => p.id_pago == id);
+        if (payment == null) return NotFound();
+        _context.pagos.Remove(payment);
+        await _context.SaveChangesAsync();
+        TempData["Success"] = "Pago eliminado y saldo actualizado.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ReceiptPdf(int id)
+    {
+        var payment = await _context.pagos.AsNoTracking()
+            .Include(p => p.tratamiento_navigation).ThenInclude(t => t!.paciente_navigation)
+            .Include(p => p.tratamiento_navigation).ThenInclude(t => t!.cita_navigation)
+                .ThenInclude(c => c!.cita_navigation).ThenInclude(c => c!.servicio_navigation)
+            .FirstOrDefaultAsync(p => p.id_pago == id);
+        if (payment == null) return NotFound();
+
+        var treatment = payment.tratamiento_navigation;
+        var patient = treatment?.paciente_navigation;
+        var appointment = treatment?.cita_navigation?.cita_navigation;
+        var receiptNumber = string.IsNullOrWhiteSpace(payment.nro_comprobante)
+            ? $"REC-{payment.fecha_pago:yyyyMMdd}-{payment.id_pago:D6}"
+            : payment.nro_comprobante;
+        var lines = new[]
+        {
+            "CLINICA DENTAL",
+            "RECIBO DE PAGO",
+            $"Comprobante: {receiptNumber}",
+            $"Fecha: {ClinicTime.FromUtc(payment.fecha_pago):dd/MM/yyyy HH:mm}",
+            $"Paciente: {patient?.nombres} {patient?.apellidos}",
+            $"Tratamiento: #{payment.id_tratamiento} - {treatment?.descripcion ?? appointment?.servicio_navigation?.nombre ?? "Atencion odontologica"}",
+            $"Cita relacionada: {(appointment == null ? "No disponible" : ClinicTime.FromUtc(appointment.fecha_hora_inicio).ToString("dd/MM/yyyy HH:mm"))}",
+            $"Metodo de pago: {payment.metodo_pago}",
+            $"Monto recibido: $ {payment.monto.ToString("N2", CultureInfo.InvariantCulture)}",
+            $"Observacion: {payment.observacion ?? "-"}",
+            "",
+            "Este documento es un recibo interno de pago y no sustituye una factura fiscal."
+        };
+        var pdf = BuildReceiptPdf(lines);
+        return File(pdf, "application/pdf", $"comprobante-{receiptNumber}.pdf");
+    }
+
+    private static byte[] BuildReceiptPdf(IEnumerable<string> lines)
+    {
+        var content = new StringBuilder("BT\n/F1 12 Tf\n50 740 Td\n");
+        var first = true;
+        foreach (var line in lines)
+        {
+            if (!first) content.Append("0 -28 Td\n");
+            first = false;
+            content.Append('(').Append(EscapePdfText(StripDiacritics(line))).Append(") Tj\n");
+        }
+        content.Append("ET\n");
+        var stream = Encoding.ASCII.GetBytes(content.ToString());
+        var objects = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            $"<< /Length {stream.Length} >>\nstream\n{Encoding.ASCII.GetString(stream)}endstream"
+        };
+        using var output = new MemoryStream();
+        WriteAscii(output, "%PDF-1.4\n");
+        var offsets = new List<long> { 0 };
+        for (var i = 0; i < objects.Length; i++)
+        {
+            offsets.Add(output.Position);
+            WriteAscii(output, $"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+        }
+        var xrefOffset = output.Position;
+        WriteAscii(output, $"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets.Skip(1))
+            WriteAscii(output, $"{offset:D10} 00000 n \n");
+        WriteAscii(output, $"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xrefOffset}\n%%EOF");
+        return output.ToArray();
+    }
+
+    private static string EscapePdfText(string value) => value
+        .Replace("\\", "\\\\", StringComparison.Ordinal)
+        .Replace("(", "\\(", StringComparison.Ordinal)
+        .Replace(")", "\\)", StringComparison.Ordinal);
+
+    private static string StripDiacritics(string value)
+    {
+        var normalized = value.Normalize(NormalizationForm.FormD);
+        return new string(normalized.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+    }
+
+    private static void WriteAscii(Stream stream, string value)
+    {
+        var bytes = Encoding.ASCII.GetBytes(value);
+        stream.Write(bytes, 0, bytes.Length);
+    }
+
+    private async Task LoadOptions(int selectedId, string? selectedMethod = null)
+    {
+        var treatments = await _context.tratamientos.AsNoTracking()
+            .Include(t => t.paciente_navigation)
+            .Include(t => t.cita_navigation).ThenInclude(c => c!.cita_navigation)
+                .ThenInclude(c => c!.servicio_navigation)
+            .OrderByDescending(t => t.creado_en).ToListAsync();
+
+        // Aggregate in SQL without capturing an array of ids in the LINQ predicate.
+        // This avoids the EF parameter-evaluation exception and remains efficient for the UI.
+        var treatmentTotals = await _context.pagos.AsNoTracking()
+            .GroupBy(p => p.id_tratamiento)
+            .Select(g => new { Id = g.Key, Paid = g.Sum(p => p.monto) })
+            .ToListAsync();
+        var paidByTreatment = treatmentTotals.ToDictionary(x => x.Id, x => x.Paid);
+        var balances = treatments.Select(t => new
+            {
+                t.id_tratamiento,
+                t.estado,
+                Label = $"#{t.id_tratamiento} · {t.paciente_navigation?.apellidos}, {t.paciente_navigation?.nombres} · {t.cita_navigation?.cita_navigation?.servicio_navigation?.nombre ?? "Atención"} · {ClinicTime.FromUtc(t.cita_navigation?.cita_navigation?.fecha_hora_inicio ?? t.creado_en):dd/MM/yyyy} · saldo {(t.total_a_pagar - (paidByTreatment.TryGetValue(t.id_tratamiento, out var paid) ? paid : 0m)):N2}",
+                Balance = t.total_a_pagar - (paidByTreatment.TryGetValue(t.id_tratamiento, out var totalPaid) ? totalPaid : 0m)
+            })
+            .Where(t => t.Balance > 0 && t.estado != "ANULADO")
+            .ToList();
+        ViewBag.Tratamientos = new SelectList(balances, "id_tratamiento", "Label", selectedId);
+        ViewBag.MetodosPago = new SelectList(Metodos, selectedMethod ?? "EFECTIVO");
+    }
+}

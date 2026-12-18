@@ -1,0 +1,29 @@
+@model ClinicaDental.Models.RegisterViewModel
+@{ ViewData["Title"] = "Crear cuenta de paciente"; Layout = "_LandingLayout"; var isMinor = ViewBag.IsMinor as bool? ?? false; }
+<main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><img class="brand-tooth-crop" src="https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-diente.png" alt="" /><span>Más <strong>Sonrisa</strong></span></a>
+<section class="auth-card register-card"><a class="back-link" asp-controller="Home" asp-action="Index">← Volver al inicio</a><p class="eyebrow">Tu cuidado comienza aquí</p><h1>Crear cuenta</h1><p class="auth-intro">Regístrate como paciente. Te pedimos solo los datos necesarios para tu ficha.</p>
+<form asp-action="Register" method="post" data-register-form><div asp-validation-summary="ModelOnly" class="auth-message error" role="alert"></div>
+<div class="form-grid"><div class="form-field"><label asp-for="Nombres"></label><input asp-for="Nombres" autocomplete="given-name" placeholder="Tus nombres" /><span asp-validation-for="Nombres"></span></div>
+<div class="form-field"><label asp-for="Apellidos"></label><input asp-for="Apellidos" autocomplete="family-name" placeholder="Tus apellidos" /><span asp-validation-for="Apellidos"></span></div>
+<div class="form-field"><label asp-for="Documento"></label><input asp-for="Documento" autocomplete="off" placeholder="Documento de identidad" /><span asp-validation-for="Documento"></span></div>
+<div class="form-field"><label asp-for="FechaNacimiento"></label><input asp-for="FechaNacimiento" data-birth-date /><span asp-validation-for="FechaNacimiento"></span><small class="field-help">Si la persona es menor de 18 años, pediremos los datos del padre, madre o tutor.</small></div>
+<div class="form-field"><label asp-for="Telefono"></label><input asp-for="Telefono" autocomplete="tel" inputmode="tel" placeholder="Opcional" /><span asp-validation-for="Telefono"></span></div>
+<div class="form-field"><label asp-for="Email" data-account-email-label>Correo electrónico</label><input asp-for="Email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com" /><span asp-validation-for="Email"></span></div>
+<div class="form-field"><label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" /><span asp-validation-for="Password"></span></div>
+<div class="form-field"><label asp-for="ConfirmPassword"></label><input asp-for="ConfirmPassword" autocomplete="new-password" placeholder="Escribe de nuevo tu contraseña" /><span asp-validation-for="ConfirmPassword"></span></div></div>
+<fieldset id="guardian-fields" class="guardian-fields" hidden="@(isMinor ? null : "hidden")">
+    <legend>Padre, madre o tutor</legend><p class="field-help">La persona responsable debe acompañar y autorizar la atención del menor. El correo de acceso será el indicado arriba.</p>
+    <div class="form-grid">
+        <div class="form-field"><label asp-for="TutorNombres">Nombres del responsable</label><input asp-for="TutorNombres" data-guardian-required autocomplete="given-name" /><span asp-validation-for="TutorNombres"></span></div>
+        <div class="form-field"><label asp-for="TutorApellidos">Apellidos del responsable</label><input asp-for="TutorApellidos" data-guardian-required autocomplete="family-name" /><span asp-validation-for="TutorApellidos"></span></div>
+        <div class="form-field"><label asp-for="TutorDocumento">Documento del responsable</label><input asp-for="TutorDocumento" data-guardian-required /><span asp-validation-for="TutorDocumento"></span></div>
+        <div class="form-field"><label asp-for="TutorTelefono">Teléfono del responsable</label><input asp-for="TutorTelefono" data-guardian-required autocomplete="tel" inputmode="tel" /><span asp-validation-for="TutorTelefono"></span></div>
+        <div class="form-field"><label asp-for="ParentescoTutor">Parentesco</label><select asp-for="ParentescoTutor" data-guardian-required class="form-select"><option value="">Selecciona</option><option>Madre</option><option>Padre</option><option>Tutor Legal</option><option>Otro</option></select><span asp-validation-for="ParentescoTutor"></span></div>
+    </div>
+    <label class="consent-row"><input asp-for="ConsentimientoTutor" data-guardian-required /> Confirmo que soy responsable del menor y autorizo el registro de su información para su atención clínica.</label><span asp-validation-for="ConsentimientoTutor"></span>
+</fieldset>
+<p class="privacy-note">Tu contraseña se gestiona de forma segura mediante Supabase Auth. No la guardamos en la ficha clínica.</p>
+<button class="button button-primary button-large auth-submit" type="submit" data-register-submit><span class="submit-label">Crear mi cuenta de paciente</span><span class="submit-spinner" aria-hidden="true"></span></button>
+<div class="register-progress" data-register-progress role="status" aria-live="polite" aria-atomic="true" hidden><span class="progress-spinner" aria-hidden="true"></span><span><strong>Estamos enviando tus datos</strong><small>Esto puede tardar unos segundos. No cierres esta página.</small></span></div></form>
+<p class="auth-switch">¿Ya tienes cuenta? <a asp-action="Login">Iniciar sesión</a></p></section>
+</main>

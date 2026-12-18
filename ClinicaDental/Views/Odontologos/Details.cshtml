@@ -1,0 +1,55 @@
+@model odontologo
+@{
+    ViewData["Title"] = "Detalle de Odontólogo";
+    var horarios = ViewBag.Horarios as IEnumerable<horario> ?? Enumerable.Empty<horario>();
+    string[] dias = { "Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado" };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">Dr(a). @Model.apellidos, @Model.nombres</h2>
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.id_odontologo" class="btn btn-outline-primary">Editar</a>
+        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Información Profesional</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Matrícula</dt><dd class="col-sm-8">@Model.matricula</dd>
+                    <dt class="col-sm-4">Especialidad</dt><dd class="col-sm-8">@(Model.especialidad_navigation?.nombre ?? "-")</dd>
+                    <dt class="col-sm-4">Teléfono</dt><dd class="col-sm-8">@(Model.telefono ?? "-")</dd>
+                    <dt class="col-sm-4">Biografía</dt><dd class="col-sm-8">@(Model.biografia ?? "-")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Horarios de Atención</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Día</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in horarios)
+                        {
+                            <tr>
+                                <td>@(h.dia_semana >= 0 && h.dia_semana < 7 ? dias[h.dia_semana] : h.dia_semana.ToString())</td>
+                                <td>@h.hora_inicio.ToString(@"hh\:mm")</td>
+                                <td>@h.hora_fin.ToString(@"hh\:mm")</td>
+                                <td>@(h.activo ? "Activo" : "Inactivo")</td>
+                            </tr>
+                        }
+                        @if (!horarios.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Sin horarios configurados.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
