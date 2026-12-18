@@ -67,12 +67,13 @@ public sealed class SupabaseAuthService
 
     private async Task<JsonDocument> SendAsync(string path, object payload, HttpMethod method, string? bearerToken, CancellationToken cancellationToken)
     {
-        var baseUrl = _configuration["Supabase:Url"]?.TrimEnd('/');
         var apiKey = _configuration["Supabase:ServiceRoleKey"] ?? _configuration["Supabase:AnonKey"];
-        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidOperationException("Falta configurar la URL y la clave de servidor de Supabase para autenticación.");
+        if (_http.BaseAddress == null)
+            throw new InvalidOperationException("El cliente HTTP de Supabase no tiene BaseAddress. Configura SUPABASE_URL y registra SupabaseAuthService mediante AddHttpClient.");
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("Falta configurar SUPABASE_ANON_KEY o SUPABASE_SERVICE_ROLE_KEY para autenticación.");
 
-        using var request = new HttpRequestMessage(method, $"{baseUrl}/{path}");
+        using var request = new HttpRequestMessage(method, path);
         request.Headers.Add("apikey", apiKey);
         if (!string.IsNullOrWhiteSpace(bearerToken)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));

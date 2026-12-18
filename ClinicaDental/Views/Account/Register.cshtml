@@ -1,6 +1,6 @@
 @model ClinicaDental.Models.RegisterViewModel
 @{ ViewData["Title"] = "Crear cuenta de paciente"; Layout = "_LandingLayout"; var isMinor = ViewBag.IsMinor as bool? ?? false; }
-<main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><img class="brand-tooth-crop" src="https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-diente.png" alt="" /><span>Más <strong>Sonrisa</strong></span></a>
+<main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><span class="brand-tooth-crop" aria-hidden="true">MS</span><span>Más <strong>Sonrisa</strong></span></a>
 <section class="auth-card register-card"><a class="back-link" asp-controller="Home" asp-action="Index">← Volver al inicio</a><p class="eyebrow">Tu cuidado comienza aquí</p><h1>Crear cuenta</h1><p class="auth-intro">Regístrate como paciente. Te pedimos solo los datos necesarios para tu ficha.</p>
 <form asp-action="Register" method="post" data-register-form><div asp-validation-summary="ModelOnly" class="auth-message error" role="alert"></div>
 <div class="form-grid"><div class="form-field"><label asp-for="Nombres"></label><input asp-for="Nombres" autocomplete="given-name" placeholder="Tus nombres" /><span asp-validation-for="Nombres"></span></div>

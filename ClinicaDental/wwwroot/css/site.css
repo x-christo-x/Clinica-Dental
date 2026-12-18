@@ -148,9 +148,10 @@ body:not(.landing-body) .table tbody tr:hover { --bs-table-bg:#f0faf7; }
 :root { --ink:#15332e;--muted:#5f756f;--teal:#078f84;--teal-dark:#076b60;--mint:#e5f8f4;--aqua:#d4f0e9;--line:#d7e6e1;--paper:#fff;--clinic-amber:#f3ad19; }
 
 /* Identidad Más Sonrisa. Reemplaza ambas URLs por las URLs públicas de Supabase. */
-:root { --brand-logo-url:url('https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-completo.png'); --brand-tooth-url:url('https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-diente.png'); --ink:#064e59; --muted:#527078; --teal:#078f9a; --teal-dark:#075866; --mint:#e5f7f5; --aqua:#d9f2f0; --clinic-amber:#f3b51b; }
-.brand-logo-full { display:block;width:190px;height:62px;object-fit:contain;object-position:left center; }
+:root { --ink:#064e59; --muted:#527078; --teal:#078f9a; --teal-dark:#075866; --mint:#e5f7f5; --aqua:#d9f2f0; --clinic-amber:#f3b51b; }
 .brand-tooth-crop { display:inline-block;width:48px;height:48px;object-fit:contain; }
+.brand-lockup .brand-tooth-crop { display:grid;place-items:center;flex:0 0 48px;border-radius:15px;background:linear-gradient(145deg,#078f9a,#075866);color:#fff;font-size:.95rem;font-weight:850;letter-spacing:.04em;box-shadow:0 6px 16px #07586628; }
+.brand-subtitle { display:block;margin-top:-.15rem;color:#53747a;font-size:.56rem;font-weight:800;letter-spacing:.19em; }
 .navbar-brand .tooth-mark { width:36px;height:36px;object-fit:contain;vertical-align:middle; }
 .tooth-mark { display:inline-block;width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle; }
 .auth-brand .brand-tooth-crop,.patient-welcome .brand-tooth-crop { width:54px;height:54px;object-fit:contain; }
@@ -163,7 +164,7 @@ body:not(.landing-body) .table tbody tr:hover { --bs-table-bg:#f0faf7; }
 .register-card .form-field span[data-valmsg-for] { display:block;min-height:1.1rem;line-height:1.25;overflow-wrap:anywhere; }
 .register-card .guardian-fields { min-width:0; }
 .register-card .guardian-fields .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-@media(max-width:680px) { .register-card .form-grid,.register-card .guardian-fields .form-grid { grid-template-columns:minmax(0,1fr); }.brand-logo-full { width:150px;height:50px; } }
+@media(max-width:680px) { .register-card .form-grid,.register-card .guardian-fields .form-grid { grid-template-columns:minmax(0,1fr); } }
 body { color:var(--ink);background:#f5f9f7!important; }
 .navbar.bg-primary { background:#103c35!important; }
 .navbar .navbar-brand { color:#fff!important; }.navbar .navbar-nav { gap:.18rem; }.navbar .nav-link { position:relative;min-height:46px;display:flex;align-items:center;margin:.25rem .08rem;padding:.65rem .78rem!important;border-radius:10px;color:#d8e9e4!important;font-weight:700;transition:background .18s ease,color .18s ease,transform .18s ease; }

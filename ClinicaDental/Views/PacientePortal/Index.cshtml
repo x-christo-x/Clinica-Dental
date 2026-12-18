@@ -1,6 +1,6 @@
 @model ClinicaDental.Models.PatientPortalViewModel
 @{ ViewData["Title"] = "Mi familia y mis citas"; }
-<div class="page-heading"><div class="patient-welcome"><img class="brand-tooth-crop" src="https://TU-PROYECTO.supabase.co/storage/v1/object/public/archivos_publicos/logo-diente.png" alt="" /><div><p class="eyebrow">Portal del paciente</p><h1>Mi familia y mis citas</h1><p>Solicita citas, revisa el odontograma y consulta documentos clínicos.</p></div></div><div class="d-flex flex-wrap gap-2"><a asp-action="RequestAppointment" class="button button-primary">＋ Solicitar cita</a><a asp-action="AddDependent" class="button button-outline">Agregar menor</a></div></div>
+<div class="page-heading"><div class="patient-welcome"><span class="brand-tooth-crop" aria-hidden="true">MS</span><div><p class="eyebrow">Portal del paciente</p><h1>Mi familia y mis citas</h1><p>Solicita citas, revisa el odontograma y consulta documentos clínicos.</p></div></div><div class="d-flex flex-wrap gap-2"><a asp-action="RequestAppointment" class="button button-primary">＋ Solicitar cita</a><a asp-action="AddDependent" class="button button-outline">Agregar menor</a></div></div>
 @if (!Model.Patients.Any())
 {
     <div class="patient-appointments"><div class="empty-day"><h3>Aún no hay pacientes vinculados</h3><p>Si acabas de registrarte, confirma tu correo y vuelve a entrar. También puedes solicitar ayuda a recepción.</p></div></div>

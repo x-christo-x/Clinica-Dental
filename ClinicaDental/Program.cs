@@ -9,9 +9,32 @@ using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Render variables are plain environment variables, not shell substitutions inside appsettings.json.
+// Resolve both common naming styles and reject unresolved ${...} placeholders at startup.
+var supabaseUrl = Environment.GetEnvironmentVariable("SUPABASE_URL")
+    ?? builder.Configuration["Supabase:Url"];
+var supabaseAnonKey = Environment.GetEnvironmentVariable("SUPABASE_ANON_KEY")
+    ?? builder.Configuration["Supabase:AnonKey"];
+var supabaseServiceRoleKey = Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY")
+    ?? builder.Configuration["Supabase:ServiceRoleKey"];
+if (string.IsNullOrWhiteSpace(supabaseUrl) || supabaseUrl.Contains("${", StringComparison.Ordinal) ||
+    !Uri.TryCreate(supabaseUrl, UriKind.Absolute, out var supabaseUri) || supabaseUri.Scheme != Uri.UriSchemeHttps)
+    throw new InvalidOperationException("Configura SUPABASE_URL en Render con la URL HTTPS del proyecto (https://<project-ref>.supabase.co).");
+if (string.IsNullOrWhiteSpace(supabaseAnonKey) || supabaseAnonKey.Contains("${", StringComparison.Ordinal))
+    throw new InvalidOperationException("Configura SUPABASE_ANON_KEY en Render con la clave anon/public del proyecto.");
+if (string.IsNullOrWhiteSpace(supabaseServiceRoleKey) || supabaseServiceRoleKey.Contains("${", StringComparison.Ordinal))
+    throw new InvalidOperationException("Configura SUPABASE_SERVICE_ROLE_KEY en Render con la clave secreta del servidor.");
+builder.Configuration["Supabase:Url"] = supabaseUri.GetLeftPart(UriPartial.Authority).TrimEnd('/');
+builder.Configuration["Supabase:AnonKey"] = supabaseAnonKey;
+builder.Configuration["Supabase:ServiceRoleKey"] = supabaseServiceRoleKey;
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddHttpClient<SupabaseAuthService>();
+builder.Services.AddHttpClient<SupabaseAuthService>((_, client) =>
+{
+    // Set one validated origin for every Auth request; request paths stay relative.
+    client.BaseAddress = new Uri(builder.Configuration["Supabase:Url"]!.TrimEnd('/') + "/", UriKind.Absolute);
+});
 builder.Services.AddHttpClient<SupabaseStorageService>();
 builder.Services.AddScoped<PatientFilesService>();
 builder.Services.AddRateLimiter(options =>
