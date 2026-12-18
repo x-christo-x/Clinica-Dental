@@ -63,21 +63,8 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
-// Aplicar migraciones pendientes de Entity Framework Core al iniciar (producción)
-using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<ClinicaDbContext>();
-    try
-    {
-        dbContext.Database.Migrate();
-        Console.WriteLine("Migraciones de EF Core aplicadas correctamente.");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"Error aplicando migraciones: {ex.Message}");
-        throw;
-    }
-}
+// El esquema se administra en Supabase. La aplicación solo consulta y modifica
+// las tablas existentes; no aplica migraciones al iniciar.
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
