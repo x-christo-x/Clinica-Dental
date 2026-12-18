@@ -6,6 +6,18 @@
 {
     patients.TryGetValue(user.id_usuario, out var patient);
     <tr><td><strong>@user.username</strong><br /><span class="text-muted">@user.email</span></td><td>@(patient == null ? "—" : $"{patient.nombres} {patient.apellidos}")</td><td><span class="badge @(user.auth_id.HasValue ? "bg-success" : "bg-warning text-dark")">@(user.auth_id.HasValue ? "Vinculado a Auth" : "Sin vincular")</span></td><td><span class="badge bg-primary">@(user.rol_navigation?.nombre ?? "Sin rol")</span></td>
-    <td><form asp-action="ChangeRole" method="post" class="role-form"><input type="hidden" name="id" value="@user.id_usuario" /><select name="roleId" aria-label="Nuevo rol para @user.username">@foreach (var role in roles) { <option value="@role.id_rol" selected="@(user.id_rol == role.id_rol)">@role.nombre</option> }</select><button type="submit" class="button button-outline">Guardar</button></form></td><td>@(user.activo ? "Activo" : "Inactivo")</td><td><form asp-action="DeleteUser" method="post" onsubmit="return confirm('¿Confirma que desea eliminar este usuario? Se eliminará su acceso de Supabase y se conservarán sus registros clínicos.');"><input type="hidden" name="id" value="@user.id_usuario" /><button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar</button></form></td></tr>
+    <td><form asp-action="ChangeRole" method="post" class="role-form"><input type="hidden" name="id" value="@user.id_usuario" /><select name="roleId" aria-label="Nuevo rol para @user.username">
+        @foreach (var role in roles)
+        {
+            if (user.id_rol == role.id_rol)
+            {
+                <option value="@role.id_rol" selected>@role.nombre</option>
+            }
+            else
+            {
+                <option value="@role.id_rol">@role.nombre</option>
+            }
+        }
+    </select><button type="submit" class="button button-outline">Guardar</button></form></td><td>@(user.activo ? "Activo" : "Inactivo")</td><td><form asp-action="DeleteUser" method="post" onsubmit="return confirm('¿Confirma que desea eliminar este usuario? Se eliminará su acceso de Supabase y se conservarán sus registros clínicos.');"><input type="hidden" name="id" value="@user.id_usuario" /><button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar</button></form></td></tr>
 }
 </tbody></table></div></div>

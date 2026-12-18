@@ -84,13 +84,24 @@
                     <div class="row g-2 align-items-end"><div class="col-md-5"><label for="patient-file" class="form-label">Seleccionar archivo</label><input id="patient-file" name="file" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf,.dcm" required /></div><div class="col-md-4"><label for="file-category" class="form-label">Tipo de documento</label><select id="file-category" name="categoria" class="form-select"><option>Radiografía</option><option>Odontograma externo</option><option>Otro antecedente</option></select></div><div class="col-md-3"><button class="btn btn-primary w-100" type="submit">Guardar archivo</button></div></div>
                     <small class="form-text">JPG, PNG, WEBP, PDF o DICOM; hasta 10 MB.</small>
                 </form>
-                @if (!archivos.Any()) { <p class="text-muted text-center py-3 mb-0">Todavía no hay archivos clínicos.</p> }
+                @if (!archivos.Any())
+                {
+                    <p class="text-muted text-center py-3 mb-0">Todavía no hay archivos clínicos.</p>
+                }
                 else
                 {
-                    <div class="patient-files-list">@foreach (var file in archivos)
+                    <div class="patient-files-list">
+                    @foreach (var file in archivos)
                     {
-                        <div class="patient-file-row"><div class="file-type-mark" aria-hidden="true">@(file.TipoMime == "application/pdf" ? "PDF" : file.TipoMime == "application/dicom" ? "DICOM" : "IMG")</div><div class="file-description"><strong>@file.Nombre</strong><span>@file.Categoria · @file.CreadoEn.ToString("dd/MM/yyyy") · @(Math.Max(1, file.TamanoBytes / 1024)) KB</span></div>@if (!string.IsNullOrWhiteSpace(file.UrlFirmada)) { <a class="btn btn-sm btn-outline-primary" href="@file.UrlFirmada" target="_blank" rel="noopener noreferrer">Abrir</a> }<form asp-action="DeleteFile" method="post" onsubmit="return confirm('¿Eliminar este archivo clínico?')"><input type="hidden" name="id" value="@file.IdArchivo" /><input type="hidden" name="patientId" value="@Model.id_paciente" /><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Eliminar @file.Nombre">Eliminar</button></form></div>
-                    }</div>
+                        <div class="patient-file-row"><div class="file-type-mark" aria-hidden="true">@(file.TipoMime == "application/pdf" ? "PDF" : file.TipoMime == "application/dicom" ? "DICOM" : "IMG")</div><div class="file-description"><strong>@file.Nombre</strong><span>@file.Categoria · @file.CreadoEn.ToString("dd/MM/yyyy") · @(Math.Max(1, file.TamanoBytes / 1024)) KB</span></div>
+                            @if (!string.IsNullOrWhiteSpace(file.UrlFirmada))
+                            {
+                                <a class="btn btn-sm btn-outline-primary" href="@file.UrlFirmada" target="_blank" rel="noopener noreferrer">Abrir</a>
+                            }
+                            <form asp-action="DeleteFile" method="post" onsubmit="return confirm('¿Eliminar este archivo clínico?')"><input type="hidden" name="id" value="@file.IdArchivo" /><input type="hidden" name="patientId" value="@Model.id_paciente" /><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Eliminar @file.Nombre">Eliminar</button></form>
+                        </div>
+                    }
+                    </div>
                 }
             </div>
         </div>

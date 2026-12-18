@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using ClinicaDental;
@@ -31,6 +32,13 @@ builder.Configuration["Supabase:ServiceRoleKey"] = supabaseServiceRoleKey;
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Render terminates TLS at its proxy, whose addresses can change between deployments.
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 var dataProtectionPath = Environment.GetEnvironmentVariable("DATA_PROTECTION_KEYS_PATH");
 if (!string.IsNullOrWhiteSpace(dataProtectionPath))
 {
@@ -59,11 +67,16 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync("Demasiadas solicitudes en poco tiempo. Espera un minuto e inténtalo de nuevo.", cancellationToken);
+    };
     options.AddPolicy("public-auth", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        $"{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}:{(HttpMethods.IsGet(context.Request.Method) ? "get" : "write")}",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = 12,
+            PermitLimit = context.Request.Method == HttpMethods.Get ? 60 : 12,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
             AutoReplenishment = true
@@ -121,6 +134,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 app.UseStaticFiles(); // Usar en lugar de UseStaticAssets
 

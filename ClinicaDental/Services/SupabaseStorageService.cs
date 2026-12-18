@@ -8,6 +8,7 @@ namespace ClinicaDental;
 public sealed class SupabaseStorageService
 {
     public const long MaxFileBytes = 10 * 1024 * 1024;
+    public const string PublicBucket = "archivos_publicos";
     public static readonly IReadOnlyDictionary<string, string> AllowedTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png",
@@ -29,6 +30,30 @@ public sealed class SupabaseStorageService
         using var response = await _http.SendAsync(request, ct);
         if (!response.IsSuccessStatusCode) throw await ToStorageException(response, ct);
         return objectPath;
+    }
+
+    public async Task<string> UploadPublicImageAsync(string objectPath, Stream content, string contentType, CancellationToken ct = default)
+    {
+        if (contentType is not ("image/jpeg" or "image/png" or "image/webp"))
+            throw new InvalidOperationException("El portal solo admite imágenes JPG, PNG o WEBP.");
+        await EnsurePublicBucketAsync(ct);
+        using var request = CreateRequest(HttpMethod.Post, $"storage/v1/object/{PublicBucket}/{EscapePath(objectPath)}");
+        request.Headers.Add("x-upsert", "false");
+        request.Content = new StreamContent(content);
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        using var response = await _http.SendAsync(request, ct);
+        if (!response.IsSuccessStatusCode) throw await ToStorageException(response, ct);
+        var baseUrl = _configuration["Supabase:Url"]!.TrimEnd('/');
+        return $"{baseUrl}/storage/v1/object/public/{PublicBucket}/{EscapePath(objectPath)}";
+    }
+
+    public async Task DeletePublicImageAsync(string objectPath, CancellationToken ct = default)
+    {
+        using var request = CreateRequest(HttpMethod.Delete, $"storage/v1/object/{PublicBucket}");
+        request.Content = JsonContent.Create(new { prefixes = new[] { objectPath } });
+        using var response = await _http.SendAsync(request, ct);
+        if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.NotFound)
+            throw await ToStorageException(response, ct);
     }
 
     public async Task<string> CreateSignedUrlAsync(string objectPath, int expiresInSeconds = 300, CancellationToken ct = default)
@@ -69,6 +94,27 @@ public sealed class SupabaseStorageService
             @public = false,
             file_size_limit = MaxFileBytes,
             allowed_mime_types = AllowedTypes.Values.Distinct().ToArray()
+        });
+        using var created = await _http.SendAsync(create, ct);
+        if (!created.IsSuccessStatusCode && created.StatusCode != HttpStatusCode.Conflict)
+            throw await ToStorageException(created, ct);
+    }
+
+    private async Task EnsurePublicBucketAsync(CancellationToken ct)
+    {
+        using var check = CreateRequest(HttpMethod.Get, $"storage/v1/bucket/{PublicBucket}");
+        using var response = await _http.SendAsync(check, ct);
+        if (response.IsSuccessStatusCode) return;
+        if (response.StatusCode != HttpStatusCode.NotFound) throw await ToStorageException(response, ct);
+
+        using var create = CreateRequest(HttpMethod.Post, "storage/v1/bucket");
+        create.Content = JsonContent.Create(new
+        {
+            id = PublicBucket,
+            name = PublicBucket,
+            @public = true,
+            file_size_limit = 5 * 1024 * 1024,
+            allowed_mime_types = new[] { "image/jpeg", "image/png", "image/webp" }
         });
         using var created = await _http.SendAsync(create, ct);
         if (!created.IsSuccessStatusCode && created.StatusCode != HttpStatusCode.Conflict)

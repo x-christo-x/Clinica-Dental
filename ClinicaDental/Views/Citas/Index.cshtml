@@ -12,7 +12,11 @@
         @foreach (var day in Model.Days)
         {
             <a class="calendar-day @(day.IsCurrentMonth ? "" : "outside-month") @(day.IsSelected ? "selected" : "") @(day.IsToday ? "is-today" : "")" asp-action="Index" asp-route-mes="@day.Date.Month" asp-route-anio="@day.Date.Year" asp-route-fecha="@day.Date.ToString("yyyy-MM-dd")" aria-label="@day.Date.ToString("d 'de' MMMM", new System.Globalization.CultureInfo("es-ES")): @day.AppointmentCount citas pendientes" aria-current="@(day.IsSelected ? "date" : null)">
-                <span class="day-number">@day.Date.Day</span>@if (day.AppointmentCount > 0) { <span class="day-count"><span class="count-dot"></span>@day.AppointmentCount <span class="count-word">@(day.AppointmentCount == 1 ? "pendiente" : "pendientes")</span></span> }
+                <span class="day-number">@day.Date.Day</span>
+                @if (day.AppointmentCount > 0)
+                {
+                    <span class="day-count"><span class="count-dot"></span>@day.AppointmentCount <span class="count-word">@(day.AppointmentCount == 1 ? "pendiente" : "pendientes")</span></span>
+                }
             </a>
         }
         </div>
@@ -20,9 +24,23 @@
     </section>
     <aside class="day-panel" aria-live="polite">
         <div class="day-panel-heading"><div><p class="eyebrow">Agenda del día</p><h2>@Model.SelectedDate.ToString("dddd d 'de' MMMM", new System.Globalization.CultureInfo("es-ES"))</h2></div><span class="day-total">@Model.SelectedAppointments.Count</span></div>
-        <form asp-action="Index" method="get" class="day-filter"><input type="hidden" name="mes" value="@Model.Month.Month" /><input type="hidden" name="anio" value="@Model.Month.Year" /><input type="hidden" name="fecha" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" /><label for="estado">Mostrar</label><select name="estado" id="estado" onchange="this.form.submit()"><option value="">Pendientes y confirmadas</option>@foreach (var state in Model.States) { <option value="@state" selected="@(Model.StateFilter == state)">@state</option> }</select><noscript><button class="button button-outline" type="submit">Aplicar</button></noscript></form>
+        <form asp-action="Index" method="get" class="day-filter"><input type="hidden" name="mes" value="@Model.Month.Month" /><input type="hidden" name="anio" value="@Model.Month.Year" /><input type="hidden" name="fecha" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" /><label for="estado">Mostrar</label><select name="estado" id="estado" onchange="this.form.submit()"><option value="">Pendientes y confirmadas</option>
+            @foreach (var state in Model.States)
+            {
+                if (Model.StateFilter == state)
+                {
+                    <option value="@state" selected>@state</option>
+                }
+                else
+                {
+                    <option value="@state">@state</option>
+                }
+            }
+        </select><noscript><button class="button button-outline" type="submit">Aplicar</button></noscript></form>
         @if (!Model.SelectedAppointments.Any())
-        { <div class="empty-day"><img src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" loading="lazy" /><h3>Un día tranquilo</h3><p>No hay citas pendientes para esta fecha.</p></div> }
+        {
+            <div class="empty-day"><img src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" loading="lazy" /><h3>Un día tranquilo</h3><p>No hay citas pendientes para esta fecha.</p></div>
+        }
         else
         {
             <div class="appointment-list">

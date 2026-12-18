@@ -1,3 +1,4 @@
+@model ClinicaDental.Models.PortalHomeViewModel
 @{
     ViewData["Title"] = "Tu sonrisa, en buenas manos";
     Layout = "_LandingLayout";
@@ -32,9 +33,31 @@
     <section class="showcase-services" id="servicios" data-reveal>
         <div class="showcase-section-heading"><div><p class="eyebrow">Servicios</p><h2>Atención para cada etapa<br />de tu sonrisa</h2><p class="service-intro">Conoce algunas de las áreas de atención. El profesional te orientará sobre las opciones adecuadas para ti.</p><a class="button button-primary" asp-controller="Account" asp-action="Register">Solicitar valoración <span aria-hidden="true">→</span></a></div><p class="service-desktop-intro">Conoce algunas de las áreas de atención. El profesional te orientará sobre las opciones adecuadas para ti.</p></div>
         <div class="showcase-service-grid">
-            <article class="showcase-service"><div class="service-photo"><!-- Reemplaza por la URL de prevención. --><img src="https://images.unsplash.com/photo-1609840114035-3c981b782dfe?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Evaluación dental preventiva" loading="lazy" /></div><div class="service-copy"><span class="service-number">01 · PREVENCIÓN</span><h3>Revisión y cuidado preventivo</h3><p>Una evaluación para conocer tu salud oral y conversar sobre los siguientes pasos.</p><a asp-controller="Account" asp-action="Register">Consultar opciones <span aria-hidden="true">→</span></a></div></article>
-            <article class="showcase-service"><div class="service-photo"><!-- Reemplaza por la URL de restauración. --><img src="https://images.unsplash.com/photo-1606811971618-4486d14f3f99?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Atención odontológica restaurativa" loading="lazy" /></div><div class="service-copy"><span class="service-number">02 · RESTAURACIÓN</span><h3>Tratamientos restaurativos</h3><p>Alternativas para recuperar la función y cuidar tus piezas dentales.</p><a asp-controller="Account" asp-action="Register">Consultar opciones <span aria-hidden="true">→</span></a></div></article>
-            <article class="showcase-service"><div class="service-photo"><!-- Reemplaza por la URL de estética. --><img src="https://images.unsplash.com/photo-1609840114035-3c981b782dfe?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Sonrisa saludable" loading="lazy" /></div><div class="service-copy"><span class="service-number">03 · ESTÉTICA</span><h3>Estética dental</h3><p>Conversa con el equipo sobre opciones estéticas acordes a tus necesidades.</p><a asp-controller="Account" asp-action="Register">Consultar opciones <span aria-hidden="true">→</span></a></div></article>
+            @if (Model.Services.Count > 0)
+            {
+                var number = 0;
+                foreach (var item in Model.Services)
+                {
+                    number++;
+                    <article class="showcase-service">
+                        <div class="service-photo">
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl" alt="@item.Title" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <img src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" loading="lazy" />
+                            }
+                        </div>
+                        <div class="service-copy"><span class="service-number">@number.ToString("00") · @item.Subtitle</span><h3>@item.Title</h3><p>@(string.IsNullOrWhiteSpace(item.Description) ? "Consulta con nuestro equipo para conocer los detalles de este servicio." : item.Description)</p><a asp-controller="Account" asp-action="Register">Solicitar información <span aria-hidden="true">→</span></a></div>
+                    </article>
+                }
+            }
+            else
+            {
+                <div class="portal-empty-message"><strong>Estamos preparando esta sección.</strong><span>Pronto encontrarás aquí nuestros servicios.</span></div>
+            }
         </div>
     </section>
 
@@ -45,7 +68,36 @@
 
     <section class="showcase-team" id="equipo" data-reveal>
         <div class="team-intro"><p class="eyebrow">Nuestro equipo</p><h2>Personas que cuidan<br />de tu bienestar</h2><p>Conoce a nuestros profesionales comprometidos con tu salud dental.</p></div>
-        <div class="team-placeholder-grid"><article><div class="image-placeholder"><!-- Reemplaza por URL autorizada del profesional. --><img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Fotografía de ejemplo de profesional" loading="lazy" /></div><div class="team-caption"><h3>Nombre del profesional</h3><p>Odontología general</p></div></article><article><div class="image-placeholder"><!-- Reemplaza por URL autorizada del profesional. --><img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Fotografía de ejemplo de profesional" loading="lazy" /></div><div class="team-caption"><h3>Nombre del profesional</h3><p>Ortodoncia</p></div></article><article><div class="image-placeholder"><!-- Reemplaza por URL autorizada del profesional. --><img src="https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Fotografía de ejemplo de profesional" loading="lazy" /></div><div class="team-caption"><h3>Nombre del profesional</h3><p>Estética dental</p></div></article></div>
+        @if (Model.Specialists.Count > 0)
+        {
+            <div class="team-placeholder-grid">
+                @foreach (var item in Model.Specialists)
+                {
+                    <article>
+                        <div class="image-placeholder">
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl" alt="@item.Title" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <img src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" loading="lazy" />
+                            }
+                        </div>
+                        <div class="team-caption"><h3>@item.Title</h3><p>@item.Subtitle</p>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <p>@item.Description</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="portal-empty-message"><strong>Estamos preparando la presentación de nuestro equipo.</strong><span>Vuelve pronto para conocer a nuestros profesionales.</span></p>
+        }
     </section>
 
     <section class="showcase-steps" id="como-funciona" data-reveal><p class="eyebrow">Fácil y sin complicaciones</p><h2>Empezar es muy sencillo</h2><p class="steps-intro">Creamos una experiencia clara para que puedas avanzar con confianza.</p><div class="steps-list"><article><span>1</span><h3>Crea tu cuenta</h3><p>Regístrate como paciente con los datos necesarios.</p></article><article><span>2</span><h3>Coordina tu atención</h3><p>Solicita una valoración y recibe orientación del equipo.</p></article><article><span>3</span><h3>Consulta tu portal</h3><p>Revisa tus citas y documentos asociados a tu atención.</p></article></div></section>

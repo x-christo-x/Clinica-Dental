@@ -33,6 +33,7 @@ namespace ClinicaDental.Models
         public DbSet<pago> pagos { get; set; }
         public DbSet<auditoria> auditorias { get; set; }
         public DbSet<archivo_paciente> archivos_paciente { get; set; }
+        public DbSet<portal_contenido> portal_contenidos { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -63,6 +64,14 @@ namespace ClinicaDental.Models
             modelBuilder.Entity<pago>().ToTable("pago").HasKey(e => e.id_pago);
             modelBuilder.Entity<auditoria>().ToTable("auditoria").HasKey(e => e.id_auditoria);
             modelBuilder.Entity<archivo_paciente>().ToTable("archivo_paciente").HasKey(e => e.id_archivo);
+            modelBuilder.Entity<portal_contenido>().ToTable("portal_contenido", table =>
+                table.HasCheckConstraint("ck_portal_contenido_referencia",
+                    "(tipo = 'ESPECIALISTA' AND id_odontologo IS NOT NULL AND id_servicio IS NULL) OR (tipo = 'SERVICIO' AND id_servicio IS NOT NULL AND id_odontologo IS NULL)"))
+                .HasKey(e => e.id_portal_contenido);
+            modelBuilder.Entity<portal_contenido>().HasIndex(e => e.id_odontologo).IsUnique();
+            modelBuilder.Entity<portal_contenido>().HasIndex(e => e.id_servicio).IsUnique();
+            modelBuilder.Entity<portal_contenido>().HasOne(e => e.odontologo_navigation).WithMany().HasForeignKey(e => e.id_odontologo).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<portal_contenido>().HasOne(e => e.servicio_navigation).WithMany().HasForeignKey(e => e.id_servicio).OnDelete(DeleteBehavior.Cascade);
 
             #endregion
 

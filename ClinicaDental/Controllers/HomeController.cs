@@ -19,11 +19,46 @@ public class HomeController : Controller
     }
 
     [AllowAnonymous]
-    public IActionResult Index()
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         if (User.IsInRole("Paciente")) return RedirectToAction("Index", "PacientePortal");
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction(nameof(Dashboard));
-        return View();
+        var model = new PortalHomeViewModel();
+        try
+        {
+            var content = await _context.portal_contenidos.AsNoTracking().Where(x => x.visible)
+                .Include(x => x.odontologo_navigation).ThenInclude(x => x!.especialidad_navigation)
+                .Include(x => x.servicio_navigation)
+                .OrderBy(x => x.orden).ThenBy(x => x.titulo).ToListAsync(cancellationToken);
+            model = new PortalHomeViewModel
+            {
+                Specialists = content.Where(x => x.tipo == "ESPECIALISTA" && x.odontologo_navigation != null)
+                    .Select(x => new PortalHomeCardViewModel
+                    {
+                        Id = x.id_portal_contenido,
+                        Title = string.IsNullOrWhiteSpace(x.titulo) ? $"{x.odontologo_navigation!.nombres} {x.odontologo_navigation.apellidos}" : x.titulo,
+                        Description = x.descripcion ?? string.Empty,
+                        ImageUrl = x.imagen_url,
+                        Subtitle = x.odontologo_navigation!.especialidad_navigation?.nombre
+                    }).ToList(),
+                Services = content.Where(x => x.tipo == "SERVICIO" && x.servicio_navigation != null)
+                    .Select(x => new PortalHomeCardViewModel
+                    {
+                        Id = x.id_portal_contenido,
+                        Title = string.IsNullOrWhiteSpace(x.titulo) ? x.servicio_navigation!.nombre : x.titulo,
+                        Description = x.descripcion ?? string.Empty,
+                        ImageUrl = x.imagen_url,
+                        Subtitle = x.servicio_navigation!.area
+                    }).ToList()
+            };
+        }
+        catch (Exception ex)
+        {
+            // Keep the public landing page available even before the admin runs
+            // the optional portal-content schema script in Supabase.
+            _logger.LogWarning(ex, "No fue posible cargar el contenido administrable de la portada.");
+        }
+        return View(model);
     }
 
     public async Task<IActionResult> Dashboard()

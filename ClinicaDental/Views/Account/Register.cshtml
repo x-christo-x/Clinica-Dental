@@ -8,7 +8,7 @@
 <div class="form-field"><label asp-for="Documento"></label><input asp-for="Documento" autocomplete="off" placeholder="Documento de identidad" /><span asp-validation-for="Documento"></span></div>
 <div class="form-field"><label asp-for="FechaNacimiento"></label><input asp-for="FechaNacimiento" data-birth-date /><span asp-validation-for="FechaNacimiento"></span><small class="field-help">Si la persona es menor de 18 años, pediremos los datos del padre, madre o tutor.</small></div>
 <div class="form-field"><label asp-for="Telefono"></label><input asp-for="Telefono" autocomplete="tel" inputmode="tel" placeholder="Opcional" /><span asp-validation-for="Telefono"></span></div>
-<div class="form-field"><label asp-for="Email" data-account-email-label>Correo electrónico</label><input asp-for="Email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com" /><span asp-validation-for="Email"></span></div>
+<div class="form-field"><label asp-for="Email" data-account-email-label>Correo electrónico</label><input asp-for="Email" autocomplete="email" inputmode="email" placeholder="nombre@@correo.com" /><span asp-validation-for="Email"></span></div>
 <div class="form-field"><label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" /><span asp-validation-for="Password"></span></div>
 <div class="form-field"><label asp-for="ConfirmPassword"></label><input asp-for="ConfirmPassword" autocomplete="new-password" placeholder="Escribe de nuevo tu contraseña" /><span asp-validation-for="ConfirmPassword"></span></div></div>
 <fieldset id="guardian-fields" class="guardian-fields" hidden="@(isMinor ? null : "hidden")">

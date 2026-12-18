@@ -1,0 +1,143 @@
+@model ClinicaDental.Models.PortalContentAdminViewModel
+@{
+    ViewData["Title"] = "Contenido del portal";
+    var specialists = Model.Items.Where(x => x.tipo == "ESPECIALISTA").ToList();
+    var services = Model.Items.Where(x => x.tipo == "SERVICIO").ToList();
+}
+<div class="page-heading"><div><p class="eyebrow">Administración de la portada</p><h1>Portal público</h1><p class="muted-lead">Elige qué profesionales y servicios se muestran. Las imágenes se guardan en Supabase Storage.</p></div><a asp-controller="Home" asp-action="Index" target="_blank" rel="noopener" class="button button-outline">Ver portada <span aria-hidden="true">↗</span></a></div>
+@if (ViewBag.PortalSchemaMissing == true)
+{
+    <div class="alert alert-warning" role="alert"><strong>Falta preparar Supabase.</strong> Ejecuta el script <code>Database/PortalContenido.sql</code> en el SQL Editor de tu proyecto y vuelve a cargar esta página.</div>
+}
+
+<section class="portal-admin-section">
+    <div class="portal-admin-heading"><div><h2>Profesionales</h2><p>Publica o actualiza las fichas del equipo que se presenta en la portada.</p></div></div>
+    <article class="portal-edit-card portal-add-card">
+        <h3>Agregar profesional</h3>
+        <form asp-action="Save" method="post" enctype="multipart/form-data" class="portal-content-form">
+            <input type="hidden" name="tipo" value="ESPECIALISTA" />
+            <label>Profesional<select name="referenciaId" required>
+                <option value="">Seleccionar profesional activo</option>
+                @foreach (var entry in Model.Specialists)
+                {
+                    <option value="@entry.Value">@entry.Text</option>
+                }
+            </select></label>
+            <label>Nombre para mostrar<input name="titulo" maxlength="150" placeholder="Si queda vacío, se usa su nombre" /></label>
+            <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="2" placeholder="Especialidad, experiencia o enfoque de atención"></textarea></label>
+            <label>Fotografía JPG, PNG o WEBP<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+            <label>Orden de aparición<input type="number" name="orden" min="0" max="999" value="0" /></label>
+            <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked /> Mostrar en la portada</label>
+            <button type="submit" class="button button-primary">Agregar al portal</button>
+        </form>
+    </article>
+    @if (specialists.Count > 0)
+    {
+        <div class="portal-admin-grid">
+            @foreach (var item in specialists)
+            {
+                <article class="portal-edit-card">
+                    @if (!string.IsNullOrWhiteSpace(item.imagen_url))
+                    {
+                        <img class="portal-edit-image" src="@item.imagen_url" alt="Fotografía de @item.titulo" loading="lazy" />
+                    }
+                    <div class="portal-edit-meta"><span class="badge @(item.visible ? "bg-success" : "bg-secondary")">@(item.visible ? "Visible" : "Oculto")</span><span>@item.odontologo_navigation?.especialidad_navigation?.nombre</span></div>
+                    <h3>@item.titulo</h3>
+                    <form asp-action="Save" method="post" enctype="multipart/form-data" class="portal-content-form">
+                        <input type="hidden" name="id" value="@item.id_portal_contenido" /><input type="hidden" name="tipo" value="ESPECIALISTA" />
+                        <label>Profesional<select name="referenciaId" required>
+                            @foreach (var entry in Model.Specialists)
+                            {
+                                if (entry.Value == item.id_odontologo?.ToString())
+                                {
+                                    <option value="@entry.Value" selected>@entry.Text</option>
+                                }
+                                else
+                                {
+                                    <option value="@entry.Value">@entry.Text</option>
+                                }
+                            }
+                        </select></label>
+                        <label>Nombre para mostrar<input name="titulo" maxlength="150" value="@item.titulo" required /></label>
+                        <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="3">@item.descripcion</textarea></label>
+                        <label>Cambiar fotografía<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+                        <label>Orden<input type="number" name="orden" min="0" max="999" value="@item.orden" /></label>
+                        <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked="@item.visible" /> Mostrar en la portada</label>
+                        <button type="submit" class="button button-primary">Guardar cambios</button>
+                    </form>
+                    <form asp-action="Remove" method="post" onsubmit="return confirm('¿Quitar esta ficha de la portada? El perfil profesional se conserva.');"><input type="hidden" name="id" value="@item.id_portal_contenido" /><button type="submit" class="button button-danger-outline">Quitar de la portada</button></form>
+                </article>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="portal-admin-empty">Todavía no hay profesionales publicados en la portada.</p>
+    }
+</section>
+
+<section class="portal-admin-section">
+    <div class="portal-admin-heading"><div><h2>Servicios</h2><p>Selecciona los servicios activos que quieres destacar e incluye una imagen y una descripción clara.</p></div></div>
+    <article class="portal-edit-card portal-add-card">
+        <h3>Agregar servicio</h3>
+        <form asp-action="Save" method="post" enctype="multipart/form-data" class="portal-content-form">
+            <input type="hidden" name="tipo" value="SERVICIO" />
+            <label>Servicio<select name="referenciaId" required>
+                <option value="">Seleccionar servicio activo</option>
+                @foreach (var entry in Model.Services)
+                {
+                    <option value="@entry.Value">@entry.Text</option>
+                }
+            </select></label>
+            <label>Nombre para mostrar<input name="titulo" maxlength="150" placeholder="Si queda vacío, se usa el nombre del servicio" /></label>
+            <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="2" placeholder="Explica brevemente en qué consiste"></textarea></label>
+            <label>Imagen JPG, PNG o WEBP<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+            <label>Orden de aparición<input type="number" name="orden" min="0" max="999" value="0" /></label>
+            <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked /> Mostrar en la portada</label>
+            <button type="submit" class="button button-primary">Agregar al portal</button>
+        </form>
+    </article>
+    @if (services.Count > 0)
+    {
+        <div class="portal-admin-grid">
+            @foreach (var item in services)
+            {
+                <article class="portal-edit-card">
+                    @if (!string.IsNullOrWhiteSpace(item.imagen_url))
+                    {
+                        <img class="portal-edit-image" src="@item.imagen_url" alt="Imagen de @item.titulo" loading="lazy" />
+                    }
+                    <div class="portal-edit-meta"><span class="badge @(item.visible ? "bg-success" : "bg-secondary")">@(item.visible ? "Visible" : "Oculto")</span><span>@item.servicio_navigation?.area</span></div>
+                    <h3>@item.titulo</h3>
+                    <form asp-action="Save" method="post" enctype="multipart/form-data" class="portal-content-form">
+                        <input type="hidden" name="id" value="@item.id_portal_contenido" /><input type="hidden" name="tipo" value="SERVICIO" />
+                        <label>Servicio<select name="referenciaId" required>
+                            @foreach (var entry in Model.Services)
+                            {
+                                if (entry.Value == item.id_servicio?.ToString())
+                                {
+                                    <option value="@entry.Value" selected>@entry.Text</option>
+                                }
+                                else
+                                {
+                                    <option value="@entry.Value">@entry.Text</option>
+                                }
+                            }
+                        </select></label>
+                        <label>Nombre para mostrar<input name="titulo" maxlength="150" value="@item.titulo" required /></label>
+                        <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="3">@item.descripcion</textarea></label>
+                        <label>Cambiar imagen<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+                        <label>Orden<input type="number" name="orden" min="0" max="999" value="@item.orden" /></label>
+                        <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked="@item.visible" /> Mostrar en la portada</label>
+                        <button type="submit" class="button button-primary">Guardar cambios</button>
+                    </form>
+                    <form asp-action="Remove" method="post" onsubmit="return confirm('¿Quitar este servicio de la portada? El servicio se conserva en el catálogo.');"><input type="hidden" name="id" value="@item.id_portal_contenido" /><button type="submit" class="button button-danger-outline">Quitar de la portada</button></form>
+                </article>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="portal-admin-empty">Todavía no hay servicios publicados en la portada.</p>
+    }
+</section>

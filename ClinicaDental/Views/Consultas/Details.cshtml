@@ -97,7 +97,10 @@
                     @for (var row = 0; row < 4; row++)
                     {
                         <div class="dental-row @(row >= 2 ? "lower-arch" : "upper-arch")" aria-label="@(row == 0 ? "Superior derecha del paciente" : row == 1 ? "Superior izquierda del paciente" : row == 2 ? "Inferior derecha del paciente" : "Inferior izquierda del paciente")">
-                            @if (row is 0 or 2) { <span class="quadrant-label">@(row == 0 ? "18–11" : "48–41")</span> }
+                            @if (row is 0 or 2)
+                            {
+                                <span class="quadrant-label">@(row == 0 ? "18–11" : "48–41")</span>
+                            }
                             @foreach (var tooth in permanentRows[row])
                             {
                                 var key = $"PERMANENTE-{tooth}";
@@ -111,7 +114,10 @@
                                 var stateLabel = isUrgent ? "Atención inmediata" : isPlanned ? "Tratamiento por programar" : isAbsent ? "Pieza ausente" : isHealthy ? "En buen estado" : "Sin evaluar";
                                 <button type="button" class="dental-tooth @toothClass" data-tooth="@tooth" data-dentition="PERMANENTE" data-state="@toothState" aria-label="Pieza @tooth: @stateLabel" title="Pieza @tooth · @stateLabel"><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 5C3 8 3 16 6 22c2 5 4 12 5 18 .4 3 3 4 5 1l4-8 4 8c2 3 5 2 5-1 1-6 3-13 5-18 3-6 3-14-2-17-4-3-8-1-12 1C16 4 12 2 8 5z" /></svg><span>@tooth</span></button>
                             }
-                            @if (row is 1 or 3) { <span class="quadrant-label">@(row == 1 ? "21–28" : "31–38")</span> }
+                            @if (row is 1 or 3)
+                            {
+                                <span class="quadrant-label">@(row == 1 ? "21–28" : "31–38")</span>
+                            }
                         </div>
                     }
                 </div>
@@ -119,7 +125,10 @@
                     @for (var row = 0; row < 4; row++)
                     {
                         <div class="dental-row @(row >= 2 ? "lower-arch" : "upper-arch")" aria-label="@(row == 0 ? "Superior derecha del paciente" : row == 1 ? "Superior izquierda del paciente" : row == 2 ? "Inferior derecha del paciente" : "Inferior izquierda del paciente")">
-                            @if (row is 0 or 2) { <span class="quadrant-label">@(row == 0 ? "55–51" : "85–81")</span> }
+                            @if (row is 0 or 2)
+                            {
+                                <span class="quadrant-label">@(row == 0 ? "55–51" : "85–81")</span>
+                            }
                             @foreach (var tooth in primaryRows[row])
                             {
                                 var key = $"TEMPORAL-{tooth}";
@@ -133,7 +142,10 @@
                                 var stateLabel = isUrgent ? "Atención inmediata" : isPlanned ? "Tratamiento por programar" : isAbsent ? "Pieza ausente" : isHealthy ? "En buen estado" : "Sin evaluar";
                                 <button type="button" class="dental-tooth @toothClass" data-tooth="@tooth" data-dentition="TEMPORAL" data-state="@toothState" aria-label="Pieza @tooth: @stateLabel" title="Pieza @tooth · @stateLabel"><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M8 5C3 8 3 16 6 22c2 5 4 12 5 18 .4 3 3 4 5 1l4-8 4 8c2 3 5 2 5-1 1-6 3-13 5-18 3-6 3-14-2-17-4-3-8-1-12 1C16 4 12 2 8 5z" /></svg><span>@tooth</span></button>
                             }
-                            @if (row is 1 or 3) { <span class="quadrant-label">@(row == 1 ? "61–65" : "71–75")</span> }
+                            @if (row is 1 or 3)
+                            {
+                                <span class="quadrant-label">@(row == 1 ? "61–65" : "71–75")</span>
+                            }
                         </div>
                     }
                 </div>
@@ -149,8 +161,14 @@
                     <div class="col-12"><button type="submit" class="btn btn-primary" data-save-tooth disabled>Guardar registro de la pieza</button></div></div>
                 </form>
                 <div class="table-responsive mt-4"><table class="table table-sm"><thead class="table-light"><tr><th>Pieza</th><th>Estado</th><th>Prioridad</th><th>Cara</th><th>Registro</th></tr></thead><tbody>
-                    @foreach (var o in odontograma) { <tr><td>@o.pieza_fdi</td><td>@o.estado_pieza</td><td>@o.prioridad</td><td>@o.zona_cara</td><td>@ClinicTime.FromUtc(o.fecha_registro).ToString("dd/MM/yyyy HH:mm")</td></tr> }
-                    @if (!odontograma.Any()) { <tr><td colspan="5" class="text-muted text-center">Sin registros en esta consulta.</td></tr> }
+                    @foreach (var o in odontograma)
+                    {
+                        <tr><td>@o.pieza_fdi</td><td>@o.estado_pieza</td><td>@o.prioridad</td><td>@o.zona_cara</td><td>@ClinicTime.FromUtc(o.fecha_registro).ToString("dd/MM/yyyy HH:mm")</td></tr>
+                    }
+                    @if (!odontograma.Any())
+                    {
+                        <tr><td colspan="5" class="text-muted text-center">Sin registros en esta consulta.</td></tr>
+                    }
                 </tbody></table></div>
             </div>
         </div>

@@ -73,6 +73,7 @@
                         @if (User.IsInRole("Administrador"))
                         {
                             <li class="nav-item"><a class="nav-link @(currentController == "Admin" ? "active" : "")" aria-current="@(currentController == "Admin" ? "page" : null)" asp-controller="Admin" asp-action="Index"><i class="bi bi-people-gear me-1"></i>Usuarios</a></li>
+                            <li class="nav-item"><a class="nav-link @(currentController == "Portal" ? "active" : "")" aria-current="@(currentController == "Portal" ? "page" : null)" asp-controller="Portal" asp-action="Index"><i class="bi bi-window me-1"></i>Portal</a></li>
                         }
                         }
                     </ul>

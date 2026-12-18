@@ -2,8 +2,14 @@
 @{ ViewData["Title"] = "Confirmar correo"; Layout = "_LandingLayout"; }
 <main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><img class="brand-tooth-crop" src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" /><span>Más <strong>Sonrisa</strong></span></a>
 <section class="auth-card"><a class="back-link" asp-action="Login">← Volver al acceso</a><p class="eyebrow">Un paso más</p><h1>Confirma tu correo</h1><p class="auth-intro">Te enviamos un código de 6 dígitos. Escríbelo aquí para verificar la cuenta.</p>
-@if (TempData["Success"] != null) { <div class="auth-message success" role="status">@TempData["Success"]</div> }
-@if (TempData["Error"] != null) { <div class="auth-message error" role="alert">@TempData["Error"]</div> }
+@if (TempData["Success"] != null)
+{
+    <div class="auth-message success" role="status">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="auth-message error" role="alert">@TempData["Error"]</div>
+}
 <form asp-action="VerifyEmail" method="post"><div asp-validation-summary="ModelOnly" class="auth-message error" role="alert"></div>
 <div class="form-field"><label asp-for="Email">Correo electrónico</label><input asp-for="Email" autocomplete="email" inputmode="email" /></div>
 <div class="form-field"><label asp-for="Code">Código de confirmación</label><input asp-for="Code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="otp-input" /><span asp-validation-for="Code"></span></div>
