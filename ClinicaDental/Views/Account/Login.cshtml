@@ -7,7 +7,7 @@
     <div class="auth-message success" role="status">@TempData["Success"]</div>
 }
 <form asp-action="Login" method="post"><input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" /><div asp-validation-summary="ModelOnly" class="auth-message error" role="alert"></div>
-<div class="form-field"><label asp-for="Email"></label><input asp-for="Email" autocomplete="email" inputmode="email" placeholder="nombre@@correo.com" /><span asp-validation-for="Email"></span></div>
+<div class="form-field"><label asp-for="Email"></label><input asp-for="Email" autocomplete="email" inputmode="email" placeholder="nombre&#64;correo.com" /><span asp-validation-for="Email"></span></div>
 <div class="form-field"><label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password" placeholder="Tu contraseña" /><span asp-validation-for="Password"></span></div>
 <div class="forgot-link-row"><a asp-action="ForgotPassword">¿Olvidaste tu contraseña?</a></div>
 <label class="remember-row"><input asp-for="RememberMe" /> Mantener mi sesión iniciada</label>
