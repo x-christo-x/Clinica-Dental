@@ -69,15 +69,18 @@ public class HomeController : Controller
         {
             var today = ClinicTime.ToUtc(ClinicTime.Now.Date);
             var tomorrow = today.AddDays(1);
-            ViewBag.TotalPacientes = await _context.pacientes.CountAsync(HttpContext.RequestAborted);
-            ViewBag.CitasHoy = await _context.citas.CountAsync(c =>
-                c.fecha_hora_inicio >= today && c.fecha_hora_inicio < tomorrow && c.estado != "CANCELADA",
-                HttpContext.RequestAborted);
-            ViewBag.CitasPendientes = await _context.citas.CountAsync(c =>
-                c.estado == "PENDIENTE" || c.estado == "CONFIRMADA", HttpContext.RequestAborted);
-            ViewBag.TotalOdontologos = await _context.odontologos.CountAsync(o => o.activo, HttpContext.RequestAborted);
-            ViewBag.TratamientosPendientes = await _context.tratamientos.CountAsync(t =>
-                t.estado == "PENDIENTE" || t.estado == "EN PROCESO", HttpContext.RequestAborted);
+            var counts = (await _context.Database.SqlQuery<DashboardCounts>($"""
+                SELECT (SELECT count(*) FROM public.paciente) AS "TotalPacientes",
+                       (SELECT count(*) FROM public.cita WHERE fecha_hora_inicio >= {today} AND fecha_hora_inicio < {tomorrow} AND estado <> 'CANCELADA') AS "CitasHoy",
+                       (SELECT count(*) FROM public.cita WHERE estado IN ('PENDIENTE', 'CONFIRMADA')) AS "CitasPendientes",
+                       (SELECT count(*) FROM public.odontologo WHERE activo) AS "TotalOdontologos",
+                       (SELECT count(*) FROM public.tratamiento WHERE estado IN ('PENDIENTE', 'EN PROCESO')) AS "TratamientosPendientes"
+                """).ToListAsync(HttpContext.RequestAborted)).Single();
+            ViewBag.TotalPacientes = counts.TotalPacientes;
+            ViewBag.CitasHoy = counts.CitasHoy;
+            ViewBag.CitasPendientes = counts.CitasPendientes;
+            ViewBag.TotalOdontologos = counts.TotalOdontologos;
+            ViewBag.TratamientosPendientes = counts.TratamientosPendientes;
 
             upcoming = await _context.citas.AsNoTracking().Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation)
                 .Where(c => c.fecha_hora_inicio >= DateTime.UtcNow && c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" && c.estado != "FINALIZADA")
@@ -99,4 +102,13 @@ public class HomeController : Controller
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error() => View(new ErrorViewModel { RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+}
+
+public sealed class DashboardCounts
+{
+    public long TotalPacientes { get; set; }
+    public long CitasHoy { get; set; }
+    public long CitasPendientes { get; set; }
+    public long TotalOdontologos { get; set; }
+    public long TratamientosPendientes { get; set; }
 }

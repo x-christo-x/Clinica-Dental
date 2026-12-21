@@ -4,6 +4,8 @@ using ClinicaDental.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using System.Globalization;
 
 namespace ClinicaDental.Controllers;
 
@@ -72,6 +74,49 @@ public class CitasController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> HorariosDisponibles(int odontologoId, int servicioId, string fecha, int? citaId, int? pacienteId)
+    {
+        if (!DateTime.TryParseExact(fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            || odontologoId <= 0 || servicioId <= 0) return Json(Array.Empty<string>());
+        var dentistActive = await _context.odontologos.AsNoTracking().AnyAsync(o => o.id_odontologo == odontologoId && o.activo);
+        var duration = await _context.servicios.AsNoTracking().Where(s => s.id_servicio == servicioId && s.activo)
+            .Select(s => (int?)s.duracion_minutos).FirstOrDefaultAsync();
+        if (!dentistActive || duration == null) return Json(Array.Empty<string>());
+        var assignments = await _context.odontologo_servicios.AsNoTracking().Where(s => s.id_odontologo == odontologoId)
+            .Select(s => new { s.id_servicio, s.habilitado, s.duracion_personalizada }).ToListAsync();
+        var assignment = assignments.FirstOrDefault(s => s.id_servicio == servicioId);
+        if ((assignments.Count > 0 && assignment == null) || assignment is { habilitado: false }) return Json(Array.Empty<string>());
+        var minutes = assignment?.duracion_personalizada ?? duration.Value;
+        if (minutes <= 0) minutes = 30;
+        var weekday = (short)day.DayOfWeek;
+        var schedules = await _context.horarios.AsNoTracking().Where(h => h.id_odontologo == odontologoId && h.activo && h.dia_semana == weekday)
+            .OrderBy(h => h.hora_inicio).Select(h => new { h.hora_inicio, h.hora_fin }).ToListAsync();
+        var from = ClinicTime.ToUtc(day);
+        var until = ClinicTime.ToUtc(day.AddDays(1));
+        var occupied = await _context.citas.AsNoTracking().Where(c => c.id_cita != citaId &&
+            (c.id_odontologo == odontologoId || (pacienteId != null && c.id_paciente == pacienteId)) &&
+            c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" && c.fecha_hora_inicio < until && c.fecha_hora_fin > from)
+            .Select(c => new { c.fecha_hora_inicio, c.fecha_hora_fin }).ToListAsync();
+        var blocks = await _context.bloqueos_agenda.AsNoTracking().Where(b => (b.id_odontologo == null || b.id_odontologo == odontologoId) &&
+            b.fecha_inicio < until && b.fecha_fin > from).Select(b => new { b.fecha_inicio, b.fecha_fin }).ToListAsync();
+        var slots = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var schedule in schedules)
+        {
+            var end = day.Add(schedule.hora_fin);
+            for (var start = day.Add(schedule.hora_inicio); start.AddMinutes(minutes) <= end; start = start.AddMinutes(15))
+            {
+                var startUtc = ClinicTime.ToUtc(start);
+                var endUtc = startUtc.AddMinutes(minutes);
+                if (startUtc < DateTime.UtcNow && (citaId == null || citaId == 0)) continue;
+                if (occupied.Any(c => startUtc < c.fecha_hora_fin && c.fecha_hora_inicio < endUtc) ||
+                    blocks.Any(b => startUtc < b.fecha_fin && b.fecha_inicio < endUtc)) continue;
+                slots.Add(start.ToString("HH:mm", CultureInfo.InvariantCulture));
+            }
+        }
+        return Json(slots);
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(cita model)
     {
@@ -88,7 +133,13 @@ public class CitasController : Controller
             return View(model);
         }
         _context.citas.Add(model);
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23P01" })
+        {
+            ModelState.AddModelError(string.Empty, "El horario ya está ocupado. Seleccione otra hora o profesional.");
+            await LoadOptions(model);
+            return View(model);
+        }
         TempData["Success"] = "Cita agendada.";
         return RedirectToAction(nameof(Details), new { id = model.id_cita });
     }
@@ -146,7 +197,13 @@ public class CitasController : Controller
         current.motivo_cancelacion = model.estado == "CANCELADA" ? model.motivo_cancelacion?.Trim() : null;
         current.actualizado_en = DateTime.UtcNow;
         await _notifications.StateChangedAsync(current, previousState);
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23P01" })
+        {
+            ModelState.AddModelError(string.Empty, "El horario ya está ocupado. Seleccione otra hora o profesional.");
+            await LoadOptions(model);
+            return View(model);
+        }
         TempData["Success"] = "Cita actualizada.";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -189,13 +246,21 @@ public class CitasController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
         _context.citas.Remove(item);
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23503" })
+        {
+            TempData["Error"] = "La cita tiene registros relacionados. Puede cancelarla desde la agenda.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
         TempData["Success"] = "Cita eliminada.";
         return RedirectToAction(nameof(Index));
     }
 
     private async Task ValidateAppointment(cita model, int? excludeId = null)
     {
+        if (model.id_paciente <= 0) ModelState.AddModelError(nameof(model.id_paciente), "Seleccione un paciente válido.");
+        if (model.id_odontologo <= 0) ModelState.AddModelError(nameof(model.id_odontologo), "Seleccione un odontólogo válido.");
+        if (model.id_servicio <= 0) ModelState.AddModelError(nameof(model.id_servicio), "Seleccione un servicio válido.");
         if (model.estado != "CANCELADA" && model.id_paciente > 0 && model.id_odontologo > 0 && model.id_servicio > 0 && model.fecha_hora_inicio != default)
         {
             var eligibility = await _eligibility.CheckAsync(model.id_paciente, model.id_odontologo, model.id_servicio, model.fecha_hora_inicio);
@@ -211,13 +276,7 @@ public class CitasController : Controller
         if (model.estado == "CANCELADA" && string.IsNullOrWhiteSpace(model.motivo_cancelacion))
             ModelState.AddModelError(nameof(model.motivo_cancelacion), "Indique el motivo de cancelación.");
 
-        var patientExists = await _context.pacientes.AnyAsync(p => p.id_paciente == model.id_paciente);
-        var dentistExists = await _context.odontologos.AnyAsync(o => o.id_odontologo == model.id_odontologo && o.activo);
-        var serviceExists = await _context.servicios.AnyAsync(s => s.id_servicio == model.id_servicio && s.activo);
-        if (!patientExists) ModelState.AddModelError(nameof(model.id_paciente), "Seleccione un paciente válido.");
-        if (!dentistExists) ModelState.AddModelError(nameof(model.id_odontologo), "Seleccione un odontólogo activo.");
-        if (!serviceExists) ModelState.AddModelError(nameof(model.id_servicio), "Seleccione un servicio activo.");
-        if (model.estado == "CANCELADA" || model.fecha_hora_fin <= model.fecha_hora_inicio || !dentistExists) return;
+        if (model.estado == "CANCELADA" || model.fecha_hora_fin <= model.fecha_hora_inicio || !ModelState.IsValid) return;
 
         var overlaps = await _context.citas.AnyAsync(c => c.id_odontologo == model.id_odontologo && c.id_cita != excludeId && c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" && model.fecha_hora_inicio < c.fecha_hora_fin && c.fecha_hora_inicio < model.fecha_hora_fin);
         if (overlaps) ModelState.AddModelError(nameof(model.fecha_hora_inicio), "El odontólogo ya tiene una cita en ese horario.");

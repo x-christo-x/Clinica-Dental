@@ -1,0 +1,13 @@
+@model cita
+@{ var local = ClinicTime.FromUtc(Model.fecha_hora_inicio); }
+<div class="col-md-4" data-appointment-slots data-url="@Url.Action("HorariosDisponibles", "Citas")" data-id="@Model.id_cita" data-selected="@local.ToString("HH:mm")">
+    <label class="form-label" for="appointment-day">Fecha</label>
+    <input id="appointment-day" type="date" class="form-control" value="@local.ToString("yyyy-MM-dd")" required />
+    <input type="hidden" name="fecha_hora_inicio" value="@local.ToString("yyyy-MM-ddTHH:mm")" />
+    <input type="hidden" name="fecha_hora_fin" value="@ClinicTime.FromUtc(Model.fecha_hora_fin).ToString("yyyy-MM-ddTHH:mm")" />
+</div>
+<div class="col-md-4">
+    <label class="form-label" for="appointment-time">Horario disponible</label>
+    <select id="appointment-time" class="form-select" required disabled><option value="">Selecciona fecha y profesional</option></select>
+    <small id="appointment-time-help" class="text-muted" aria-live="polite">La duración depende del servicio.</small>
+</div>

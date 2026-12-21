@@ -5,6 +5,7 @@ using ClinicaDental.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ClinicaDental.Controllers;
 
@@ -138,7 +139,13 @@ public class PacientePortalController : Controller
             creado_en = DateTime.UtcNow,
             actualizado_en = DateTime.UtcNow
         });
-        await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        try { await _context.SaveChangesAsync(HttpContext.RequestAborted); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23P01" })
+        {
+            ModelState.AddModelError(nameof(model.PreferredStart), "Ese horario acaba de ocuparse. Selecciona otra hora.");
+            await LoadAppointmentOptionsAsync(model, userId.Value);
+            return View(model);
+        }
         TempData["Success"] = "Tu solicitud fue enviada. La cita está pendiente y recepción debe confirmarla.";
         return RedirectToAction(nameof(Index));
     }

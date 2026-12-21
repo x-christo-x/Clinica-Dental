@@ -46,6 +46,19 @@
                                 <td>
                                     @if (h.activo && User.IsInRole("Administrador"))
                                     {
+                                        <details class="mb-2">
+                                            <summary class="btn btn-sm btn-outline-primary">Editar</summary>
+                                            <form asp-action="AgregarHorario" method="post" class="mt-2 d-grid gap-2">
+                                                <input type="hidden" name="id" value="@Model.id_odontologo" />
+                                                <input type="hidden" name="horarioId" value="@h.id_horario" />
+                                                <label>Día<select name="dia" class="form-select form-select-sm">
+                                                    @for (var i = 0; i < dias.Length; i++) { <option value="@i" selected="@(i == h.dia_semana)">@dias[i]</option> }
+                                                </select></label>
+                                                <label>Inicio<input name="inicio" type="time" class="form-control form-control-sm" value="@h.hora_inicio.ToString(@"hh\:mm")" required /></label>
+                                                <label>Fin<input name="fin" type="time" class="form-control form-control-sm" value="@h.hora_fin.ToString(@"hh\:mm")" required /></label>
+                                                <button class="btn btn-sm btn-primary" type="submit">Guardar horario</button>
+                                            </form>
+                                        </details>
                                         <form asp-action="QuitarHorario" method="post"><input type="hidden" name="id" value="@Model.id_odontologo" /><input type="hidden" name="horarioId" value="@h.id_horario" /><button class="btn btn-sm btn-outline-secondary" type="submit">Desactivar</button></form>
                                     }
                                 </td>

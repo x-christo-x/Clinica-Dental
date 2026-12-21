@@ -198,19 +198,30 @@ namespace ClinicaDental.Controllers
         }
 
         [HttpPost, Authorize(Roles = "Administrador"), ValidateAntiForgeryToken]
-        public async Task<IActionResult> AgregarHorario(int id, short dia, TimeSpan inicio, TimeSpan fin)
+        public async Task<IActionResult> AgregarHorario(int id, short dia, TimeSpan inicio, TimeSpan fin, int? horarioId)
         {
             if (!await _context.odontologos.AnyAsync(o => o.id_odontologo == id)) return NotFound();
+            var existing = horarioId.HasValue ? await _context.horarios.FirstOrDefaultAsync(h =>
+                h.id_horario == horarioId.Value && h.id_odontologo == id) : null;
+            if (horarioId.HasValue && existing == null) return NotFound();
             if (dia is < 0 or > 6 || inicio < TimeSpan.Zero || fin >= TimeSpan.FromDays(1) || fin <= inicio ||
-                await _context.horarios.AnyAsync(h => h.id_odontologo == id && h.activo && h.dia_semana == dia &&
+                await _context.horarios.AnyAsync(h => h.id_odontologo == id && h.id_horario != (horarioId ?? 0) && h.activo && h.dia_semana == dia &&
                     inicio < h.hora_fin && h.hora_inicio < fin))
             {
                 TempData["Error"] = "Revisa el día y las horas. El horario debe ser válido y no superponerse con otro.";
                 return RedirectToAction(nameof(Details), new { id });
             }
-            _context.horarios.Add(new horario { id_odontologo = id, dia_semana = dia, hora_inicio = inicio, hora_fin = fin, activo = true });
+            if (existing == null)
+                _context.horarios.Add(new horario { id_odontologo = id, dia_semana = dia, hora_inicio = inicio, hora_fin = fin, activo = true });
+            else
+            {
+                existing.dia_semana = dia;
+                existing.hora_inicio = inicio;
+                existing.hora_fin = fin;
+                existing.activo = true;
+            }
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Horario agregado.";
+            TempData["Success"] = existing == null ? "Horario agregado." : "Horario actualizado.";
             return RedirectToAction(nameof(Details), new { id });
         }
 

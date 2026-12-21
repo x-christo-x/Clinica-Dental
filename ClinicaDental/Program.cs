@@ -58,10 +58,6 @@ builder.Services.AddScoped<ClinicaDental.Services.AppointmentEligibility>();
 builder.Services.AddScoped<ClinicaDental.Services.AppointmentNotificationQueue>();
 builder.Services.AddHttpClient();
 builder.Services.AddHostedService<ClinicaDental.Services.AppointmentNotificationWorker>();
-builder.Services.AddScoped<ClinicaDental.Services.AppointmentNotificationQueue>();
-builder.Services.AddHttpClient();
-builder.Services.AddHostedService<ClinicaDental.Services.AppointmentNotificationWorker>();
-builder.Services.AddScoped<ClinicaDental.Services.AppointmentEligibility>();
 builder.Services.AddAntiforgery(options =>
 {
     // Use a new, stable cookie name so browsers discard tokens issued by the
@@ -105,8 +101,8 @@ builder.Services.AddDbContext<ClinicaDbContext>(options =>
             // post-login dashboard for the default 30-second command timeout.
             npgsqlOptions.CommandTimeout(15);
             npgsqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 3,
-                maxRetryDelay: TimeSpan.FromSeconds(5),
+                maxRetryCount: 1,
+                maxRetryDelay: TimeSpan.FromSeconds(2),
                 errorCodesToAdd: null);
         });
 });
