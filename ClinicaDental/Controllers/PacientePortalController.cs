@@ -24,46 +24,78 @@ public class PacientePortalController : Controller
     {
         var userId = await CurrentUserIdAsync();
         if (userId == null) return Challenge();
-        var patients = await RelatedPatientsQuery(userId.Value).OrderBy(p => p.fecha_nacimiento).ThenBy(p => p.apellidos).ToListAsync();
-        // Query each family profile by its scalar key instead of passing a captured ID array
-        // through EF's LINQ parameter evaluator (which can fail in the hosted Npgsql setup).
-        var appointments = new List<cita>();
-        var guardians = new List<paciente_responsable>();
-        foreach (var familyPatient in patients)
-        {
-            var familyPatientId = familyPatient.id_paciente;
-            appointments.AddRange(await _context.citas
-                .Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation)
-                .Where(c => c.id_paciente == familyPatientId && c.fecha_hora_inicio >= DateTime.UtcNow &&
-                    c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ")
-                .OrderBy(c => c.fecha_hora_inicio).ToListAsync());
-            guardians.AddRange(await _context.paciente_responsables
-                .Include(pr => pr.responsable_navigation)
-                .Where(pr => pr.id_paciente == familyPatientId)
-                .OrderByDescending(pr => pr.es_principal).ToListAsync());
-        }
+
+        var ct = HttpContext.RequestAborted;
+        var relatedPatients = RelatedPatientsQuery(userId.Value);
+        var patients = await relatedPatients
+            .AsNoTracking()
+            .OrderBy(p => p.fecha_nacimiento)
+            .ThenBy(p => p.apellidos)
+            .ToListAsync(ct);
 
         var viewModel = new PatientPortalViewModel();
+        if (patients.Count == 0) return View(viewModel);
+
+        // Filtrar usando la subconsulta escalar por userId para evitar N+1 sin pasar arreglos
+        // de IDs al proveedor Npgsql configurado en este entorno.
+        var nowUtc = DateTime.UtcNow;
+        var appointments = await _context.citas
+            .AsNoTracking()
+            .Include(c => c.odontologo_navigation)
+            .Include(c => c.servicio_navigation)
+            .Where(c => c.fecha_hora_inicio >= nowUtc &&
+                c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" &&
+                relatedPatients.Any(p => p.id_paciente == c.id_paciente))
+            .OrderBy(c => c.fecha_hora_inicio)
+            .ToListAsync(ct);
+
+        var guardians = await _context.paciente_responsables
+            .AsNoTracking()
+            .Include(pr => pr.responsable_navigation)
+            .Where(pr => relatedPatients.Any(p => p.id_paciente == pr.id_paciente))
+            .OrderByDescending(pr => pr.es_principal)
+            .ToListAsync(ct);
+
+        var odontogramRecords = await _context.odontogramas_registro
+            .AsNoTracking()
+            .Where(o => o.historia_clinica_navigation != null &&
+                o.historia_clinica_navigation.activo &&
+                relatedPatients.Any(p => p.id_paciente == o.historia_clinica_navigation.id_paciente))
+            .OrderByDescending(o => o.fecha_registro)
+            .Select(o => new
+            {
+                PatientId = o.historia_clinica_navigation!.id_paciente,
+                Record = o
+            })
+            .ToListAsync(ct);
+
+        var appointmentsByPatient = appointments.ToLookup(a => a.id_paciente);
+        var guardiansByPatient = guardians.ToLookup(g => g.id_paciente);
+        var odontogramsByPatient = odontogramRecords
+            .GroupBy(x => x.PatientId)
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .Select(x => x.Record)
+                    .GroupBy(o => new { o.tipo_denticion, o.pieza_fdi })
+                    .Select(toothGroup => toothGroup.First())
+                    .ToList());
+
         foreach (var patient in patients)
         {
+            var patientId = patient.id_paciente;
             var age = CalculateAge(patient.fecha_nacimiento);
             patient.es_menor = age < 18;
-            var historyId = await _context.historias_clinicas
-                .Where(h => h.id_paciente == patient.id_paciente && h.activo)
-                .Select(h => (int?)h.id_historia_clinica).FirstOrDefaultAsync();
-            var odontogram = historyId == null ? new List<odontograma_registro>() : await _context.odontogramas_registro
-                .Where(o => o.id_historia_clinica == historyId.Value)
-                .OrderByDescending(o => o.fecha_registro).ToListAsync();
-            odontogram = odontogram.GroupBy(o => new { o.tipo_denticion, o.pieza_fdi })
-                .Select(group => group.First()).ToList();
             viewModel.Patients.Add(new PortalPatientViewModel
             {
                 Patient = patient,
                 Age = age,
-                Guardians = guardians.Where(g => g.id_paciente == patient.id_paciente).ToList(),
-                Appointments = appointments.Where(a => a.id_paciente == patient.id_paciente).ToList(),
-                Files = await _files.ListAsync(patient.id_paciente, HttpContext.RequestAborted),
-                Odontogram = odontogram
+                Guardians = guardiansByPatient[patientId].ToList(),
+                Appointments = appointmentsByPatient[patientId].ToList(),
+                Files = await _files.ListAsync(patientId, ct),
+                Odontogram = odontogramsByPatient.TryGetValue(patientId, out var odontogram)
+                    ? odontogram
+                    : new List<odontograma_registro>()
             });
         }
         return View(viewModel);

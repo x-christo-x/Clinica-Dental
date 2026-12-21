@@ -32,6 +32,7 @@ builder.Configuration["Supabase:ServiceRoleKey"] = supabaseServiceRoleKey;
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

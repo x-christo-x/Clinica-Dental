@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ClinicaDental.Controllers;
 
@@ -15,12 +16,14 @@ public sealed class PortalController : Controller
     private readonly ClinicaDbContext _db;
     private readonly SupabaseStorageService _storage;
     private readonly ILogger<PortalController> _logger;
+    private readonly IMemoryCache _cache;
 
-    public PortalController(ClinicaDbContext db, SupabaseStorageService storage, ILogger<PortalController> logger)
+    public PortalController(ClinicaDbContext db, SupabaseStorageService storage, ILogger<PortalController> logger, IMemoryCache cache)
     {
         _db = db;
         _storage = storage;
         _logger = logger;
+        _cache = cache;
     }
 
     [HttpGet]
@@ -138,6 +141,7 @@ public sealed class PortalController : Controller
             item.orden = orden;
             item.actualizado_en = DateTime.UtcNow;
             await _db.SaveChangesAsync(cancellationToken);
+            _cache.Remove("public-portal-content");
 
             if (!string.IsNullOrWhiteSpace(oldImagePath) && oldImagePath != item.imagen_storage_path)
                 await TryDeleteImageAsync(oldImagePath, cancellationToken);
@@ -185,7 +189,13 @@ public sealed class PortalController : Controller
         }
         var imagePath = item.imagen_storage_path;
         _db.portal_contenidos.Remove(item);
-        await _db.SaveChangesAsync(cancellationToken);
+        try { await _db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException ex) when (ClinicaDental.Services.DatabaseWriteFeedback.DescribeConstraint(ex) is string message)
+        {
+            TempData["Error"] = message;
+            return RedirectToAction(nameof(Index));
+        }
+        _cache.Remove("public-portal-content");
         if (!string.IsNullOrWhiteSpace(imagePath)) await TryDeleteImageAsync(imagePath, cancellationToken);
         TempData["Success"] = "Se quitó del portal. El profesional o servicio permanece en sus catálogos.";
         return RedirectToAction(nameof(Index));

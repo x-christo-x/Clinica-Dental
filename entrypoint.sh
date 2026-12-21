@@ -2,8 +2,7 @@
 # =============================================================================
 # entrypoint.sh - ClinicaDental
 # Punto de entrada para producción en Render.
-# Las migraciones de EF Core se aplican automáticamente al iniciar la app
-# (configurado en Program.cs).
+# El esquema se administra en Supabase. La aplicación inicia sin migraciones.
 # =============================================================================
 set -e
 

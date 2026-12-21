@@ -25,8 +25,12 @@ public sealed class AppointmentEligibility(ClinicaDbContext db)
             .FirstOrDefaultAsync(o => o.id_odontologo == dentistId && o.activo);
         var service = await db.servicios.AsNoTracking().FirstOrDefaultAsync(s => s.id_servicio == serviceId && s.activo);
         if (patient == null || dentist == null || service == null) return ("Selecciona un paciente, profesional y servicio válidos.", 0);
-        if (IsPediatric(dentist.especialidad_navigation?.nombre) && !IsMinor(patient.fecha_nacimiento, ClinicTime.FromUtc(startUtc).Date))
+        var minor = IsMinor(patient.fecha_nacimiento, ClinicTime.FromUtc(startUtc).Date);
+        var pediatric = IsPediatric(dentist.especialidad_navigation?.nombre);
+        if (pediatric && !minor)
             return ("Odontopediatría atiende únicamente a pacientes menores de 18 años.", 0);
+        if (minor && !pediatric)
+            return ("Para este paciente menor de 18 años, selecciona un especialista en Odontopediatría.", 0);
 
         var assignment = await db.odontologo_servicios.AsNoTracking()
             .FirstOrDefaultAsync(x => x.id_odontologo == dentistId && x.id_servicio == serviceId);

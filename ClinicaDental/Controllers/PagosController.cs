@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using ClinicaDental.Services;
 using System.Security.Claims;
 using System.Globalization;
 using System.Text;
@@ -82,7 +83,12 @@ public class PagosController : Controller
         var payment = await _context.pagos.FirstOrDefaultAsync(p => p.id_pago == id);
         if (payment == null) return NotFound();
         _context.pagos.Remove(payment);
-        await _context.SaveChangesAsync();
+        try { await _context.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (DatabaseWriteFeedback.DescribeConstraint(ex) is string message)
+        {
+            TempData["Error"] = message;
+            return RedirectToAction(nameof(Index));
+        }
         TempData["Success"] = "Pago eliminado y saldo actualizado.";
         return RedirectToAction(nameof(Index));
     }

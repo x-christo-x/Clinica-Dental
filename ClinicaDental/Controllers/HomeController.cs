@@ -3,6 +3,7 @@ using ClinicaDental.Models.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ClinicaDental.Controllers;
 
@@ -11,11 +12,13 @@ public class HomeController : Controller
     private readonly ClinicaDbContext _context;
     private readonly ILogger<HomeController> _logger;
     private readonly IWebHostEnvironment _environment;
-    public HomeController(ClinicaDbContext context, ILogger<HomeController> logger, IWebHostEnvironment environment)
+    private readonly IMemoryCache _cache;
+    public HomeController(ClinicaDbContext context, ILogger<HomeController> logger, IWebHostEnvironment environment, IMemoryCache cache)
     {
         _context = context;
         _logger = logger;
         _environment = environment;
+        _cache = cache;
     }
 
     [AllowAnonymous]
@@ -26,10 +29,14 @@ public class HomeController : Controller
         var model = new PortalHomeViewModel();
         try
         {
-            var content = await _context.portal_contenidos.AsNoTracking().Where(x => x.visible)
+            var content = await _cache.GetOrCreateAsync("public-portal-content", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60);
+                return await _context.portal_contenidos.AsNoTracking().Where(x => x.visible)
                 .Include(x => x.odontologo_navigation).ThenInclude(x => x!.especialidad_navigation)
                 .Include(x => x.servicio_navigation)
                 .OrderBy(x => x.orden).ThenBy(x => x.titulo).ToListAsync(cancellationToken);
+            }) ?? [];
             model = new PortalHomeViewModel
             {
                 Specialists = content.Where(x => x.tipo == "ESPECIALISTA" && x.odontologo_navigation != null)

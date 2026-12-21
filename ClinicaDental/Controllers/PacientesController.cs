@@ -305,7 +305,12 @@ namespace ClinicaDental.Controllers
                 }
                 if (historia != null) _context.historias_clinicas.Remove(historia);
                 _context.pacientes.Remove(paciente);
-                await _context.SaveChangesAsync();
+                try { await _context.SaveChangesAsync(); }
+                catch (DbUpdateException ex) when (ClinicaDental.Services.DatabaseWriteFeedback.DescribeConstraint(ex) is string message)
+                {
+                    TempData["Error"] = message;
+                    return RedirectToAction(nameof(Details), new { id });
+                }
                 TempData["Success"] = "Paciente eliminado.";
             }
             return RedirectToAction(nameof(Index));

@@ -79,6 +79,15 @@ public class CitasController : Controller
     {
         if (!DateTime.TryParseExact(fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
             || odontologoId <= 0 || servicioId <= 0) return Json(Array.Empty<string>());
+        if (pacienteId is > 0)
+        {
+            var birth = await _context.pacientes.AsNoTracking().Where(p => p.id_paciente == pacienteId)
+                .Select(p => (DateTime?)p.fecha_nacimiento).FirstOrDefaultAsync();
+            var specialty = await _context.odontologos.AsNoTracking().Where(o => o.id_odontologo == odontologoId)
+                .Select(o => o.especialidad_navigation != null ? o.especialidad_navigation.nombre : null).FirstOrDefaultAsync();
+            if (birth == null || AppointmentEligibility.IsMinor(birth.Value, day) != AppointmentEligibility.IsPediatric(specialty))
+                return Json(Array.Empty<string>());
+        }
         var dentistActive = await _context.odontologos.AsNoTracking().AnyAsync(o => o.id_odontologo == odontologoId && o.activo);
         var duration = await _context.servicios.AsNoTracking().Where(s => s.id_servicio == servicioId && s.activo)
             .Select(s => (int?)s.duracion_minutos).FirstOrDefaultAsync();

@@ -108,6 +108,14 @@ namespace ClinicaDental.Controllers
                     AppointmentEligibility.IsPediatric(cita.odontologo_navigation?.especialidad_navigation?.nombre) &&
                     !AppointmentEligibility.IsMinor(cita.paciente_navigation.fecha_nacimiento, ClinicTime.FromUtc(cita.fecha_hora_inicio).Date))
                     ModelState.AddModelError(nameof(model.id_cita), "Odontopediatría atiende únicamente a menores de 18 años.");
+                if (cita.paciente_navigation != null &&
+                    AppointmentEligibility.IsMinor(cita.paciente_navigation.fecha_nacimiento, ClinicTime.FromUtc(cita.fecha_hora_inicio).Date) &&
+                    !AppointmentEligibility.IsPediatric(cita.odontologo_navigation?.especialidad_navigation?.nombre))
+                    ModelState.AddModelError(nameof(model.id_cita), "El menor debe ser atendido por Odontopediatría.");
+                if (cita.paciente_navigation != null &&
+                    AppointmentEligibility.IsMinor(cita.paciente_navigation.fecha_nacimiento, ClinicTime.FromUtc(cita.fecha_hora_inicio).Date) &&
+                    !AppointmentEligibility.IsPediatric(cita.odontologo_navigation?.especialidad_navigation?.nombre))
+                    ModelState.AddModelError(nameof(model.id_cita), "El menor debe ser atendido por Odontopediatría.");
                 if (cita.estado is "PENDIENTE" or "CANCELADA" or "NO ASISTIÓ")
                     ModelState.AddModelError(nameof(model.id_cita), "Confirma la cita antes de registrar la atención.");
                 var historia = await _context.historias_clinicas.FirstOrDefaultAsync(h => h.id_paciente == cita.id_paciente && h.activo);

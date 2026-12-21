@@ -191,7 +191,12 @@ namespace ClinicaDental.Controllers
                     return RedirectToAction(nameof(Index));
                 }
                 _context.odontologos.Remove(item);
-                await _context.SaveChangesAsync();
+                try { await _context.SaveChangesAsync(); }
+                catch (DbUpdateException ex) when (ClinicaDental.Services.DatabaseWriteFeedback.DescribeConstraint(ex) is string message)
+                {
+                    TempData["Error"] = message;
+                    return RedirectToAction(nameof(Details), new { id });
+                }
                 TempData["Success"] = "Odontólogo eliminado.";
             }
             return RedirectToAction(nameof(Index));

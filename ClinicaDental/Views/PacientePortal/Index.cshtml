@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Mi familia y mis citas"; }
 
 <div class="page-heading">
-    <div class="patient-welcome"><img class="brand-tooth-crop" src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" /><div><p class="eyebrow">Portal del paciente</p><h1>Mi familia y mis citas</h1><p>Solicita citas, revisa el odontograma y consulta documentos clínicos.</p></div></div>
+    <div class="patient-welcome"><img class="brand-tooth-crop" src="/images/logo-dental.jpg" alt="" /><div><p class="eyebrow">Portal del paciente</p><h1>Mi familia y mis citas</h1><p>Solicita citas, revisa el odontograma y consulta documentos clínicos.</p></div></div>
     <div class="d-flex flex-wrap gap-2"><a asp-action="RequestAppointment" class="button button-primary">＋ Solicitar cita</a><a asp-action="AddDependent" class="button button-outline">Agregar menor</a></div>
 </div>
 
@@ -17,7 +17,7 @@ else
     {
         var patient = profile.Patient;
         <section class="patient-appointments portal-person">
-            <header class="portal-person-heading"><div><p class="eyebrow">@(profile.IsMinor ? "Paciente menor de edad" : "Paciente")</p><h2>@patient.nombres @patient.apellidos</h2><p>@profile.Age años · Documento: @patient.documento</p></div><img class="portal-avatar" src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" loading="lazy" /></header>
+            <header class="portal-person-heading"><div><p class="eyebrow">@(profile.IsMinor ? "Paciente menor de edad" : "Paciente")</p><h2>@patient.nombres @patient.apellidos</h2><p>@profile.Age años · Documento: @patient.documento</p></div><img class="portal-avatar" src="/images/logo-dental.jpg" alt="" loading="lazy" /></header>
             @if (profile.IsMinor)
             {
                 <div class="portal-guardians">

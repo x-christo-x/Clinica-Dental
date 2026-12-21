@@ -1,6 +1,6 @@
 @model ClinicaDental.Models.VerifyOtpViewModel
 @{ ViewData["Title"] = "Confirmar correo"; Layout = "_LandingLayout"; }
-<main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><img class="brand-tooth-crop" src="https://xldvukzqjzqwritrsstg.supabase.co/storage/v1/object/public/archivos_publicos/logo-dental-recortado.jpg" alt="" /><span>Más <strong>Sonrisa</strong></span></a>
+<main class="auth-page"><a class="brand-lockup auth-brand" asp-controller="Home" asp-action="Index"><img class="brand-tooth-crop" src="/images/logo-dental.jpg" alt="" /><span>Más <strong>Sonrisa</strong></span></a>
 <section class="auth-card"><a class="back-link" asp-action="Login">← Volver al acceso</a><p class="eyebrow">Un paso más</p><h1>Confirma tu correo</h1><p class="auth-intro">Te enviamos un código de 6 dígitos. Escríbelo aquí para verificar la cuenta.</p>
 @if (TempData["Success"] != null)
 {
