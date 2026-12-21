@@ -149,14 +149,16 @@ public sealed class PortalController : Controller
             _logger.LogWarning("No existe public.portal_contenido en Supabase.");
             TempData["Error"] = "Primero ejecuta el script Database/PortalContenido.sql en el SQL Editor de Supabase.";
         }
-        catch (Exception ex) when (ex is InvalidOperationException or SupabaseStorageException or DbUpdateException or IOException)
+        catch (Exception ex) when (ex is InvalidOperationException or SupabaseStorageException or DbUpdateException or IOException or HttpRequestException)
         {
             if (!string.IsNullOrWhiteSpace(newlyUploadedPath)) await TryDeleteImageAsync(newlyUploadedPath, cancellationToken);
             _logger.LogError(ex, "No se pudo guardar el contenido público del portal ({PortalType}).", tipo);
             TempData["Error"] = ex switch
             {
-                SupabaseStorageException storageError => $"No se pudo subir la imagen a Supabase Storage (HTTP {storageError.StatusCode}). Revisa que exista el bucket público archivos_publicos.",
-                DbUpdateException => "No se pudieron guardar los cambios. Revisa que el SQL PortalContenido.sql se haya ejecutado en Supabase y que la selección siga activa.",
+                SupabaseStorageException { StatusCode: 401 or 403 } => "Supabase rechazó la carga. Revisa la clave de servidor configurada en Render.",
+                SupabaseStorageException storageError => $"Supabase Storage rechazó la imagen (HTTP {storageError.StatusCode}). Revisa el bucket archivos_publicos y sus límites.",
+                HttpRequestException => "No se pudo conectar con Supabase Storage. Intenta de nuevo.",
+                DbUpdateException => "La imagen no pudo asociarse a la ficha. Revisa la configuración de la tabla portal_contenido.",
                 InvalidOperationException => ex.Message,
                 _ => "No se pudo completar el guardado. Inténtalo de nuevo."
             };
@@ -199,19 +201,19 @@ public sealed class PortalController : Controller
     {
         if (image.Length > 5 * 1024 * 1024) throw new InvalidOperationException("La imagen debe pesar como máximo 5 MB.");
         var extension = Path.GetExtension(Path.GetFileName(image.FileName ?? string.Empty)).ToLowerInvariant();
-        var mimeType = extension switch { ".jpg" or ".jpeg" => "image/jpeg", ".png" => "image/png", ".webp" => "image/webp", _ => string.Empty };
+        var mimeType = extension switch { ".jpg" or ".jpeg" or ".jfif" => "image/jpeg", ".png" => "image/png", ".webp" => "image/webp", _ => string.Empty };
         if (mimeType.Length == 0) throw new InvalidOperationException("Usa una imagen JPG, PNG o WEBP.");
         await using var stream = image.OpenReadStream();
         var header = new byte[12];
-        var read = await stream.ReadAsync(header.AsMemory(), cancellationToken);
+        var read = await stream.ReadAtLeastAsync(header.AsMemory(), 12, throwOnEndOfStream: false, cancellationToken);
         var valid = extension switch
         {
-            ".jpg" or ".jpeg" => read >= 3 && header[0] == 0xff && header[1] == 0xd8 && header[2] == 0xff,
+            ".jpg" or ".jpeg" or ".jfif" => read >= 3 && header[0] == 0xff && header[1] == 0xd8 && header[2] == 0xff,
             ".png" => read >= 8 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
             ".webp" => read >= 12 && Encoding.ASCII.GetString(header, 0, 4) == "RIFF" && Encoding.ASCII.GetString(header, 8, 4) == "WEBP",
             _ => false
         };
         if (!valid) throw new InvalidOperationException("El archivo no parece ser una imagen válida del formato indicado.");
-        return (extension, mimeType);
+        return (extension == ".jfif" ? ".jpg" : extension, mimeType);
     }
 }

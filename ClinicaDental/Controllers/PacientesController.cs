@@ -104,21 +104,20 @@ namespace ClinicaDental.Controllers
             model.fecha_nacimiento = DateTime.SpecifyKind(model.fecha_nacimiento.Date, DateTimeKind.Utc);
             model.creado_en = DateTime.UtcNow;
 
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-            _context.pacientes.Add(model);
-            await _context.SaveChangesAsync();
-            if (model.es_menor) await SaveGuardianAsync(model);
-
-            // Crear historia clínica automáticamente para el paciente
-            var historia = new historia_clinica
+            var strategy = _context.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
             {
-                id_paciente = model.id_paciente,
-                activo = true,
-                creado_en = DateTime.UtcNow
-            };
-            _context.historias_clinicas.Add(historia);
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                _context.pacientes.Add(model);
+                await _context.SaveChangesAsync();
+                if (model.es_menor) await SaveGuardianAsync(model);
+                _context.historias_clinicas.Add(new historia_clinica
+                {
+                    id_paciente = model.id_paciente, activo = true, creado_en = DateTime.UtcNow
+                });
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            });
 
             TempData["Success"] = "Paciente e historia clínica registrados correctamente.";
             return RedirectToAction(nameof(Index));

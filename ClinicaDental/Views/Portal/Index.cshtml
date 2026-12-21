@@ -25,7 +25,7 @@
             </select></label>
             <label>Nombre para mostrar<input name="titulo" maxlength="150" placeholder="Si queda vacío, se usa su nombre" /></label>
             <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="2" placeholder="Especialidad, experiencia o enfoque de atención"></textarea></label>
-            <label>Fotografía JPG, PNG o WEBP<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+            <label>Fotografía JPG, JFIF, PNG o WEBP<input type="file" name="imagen" data-portal-image accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp" /><img class="portal-upload-preview" alt="Vista previa" hidden /></label>
             <label>Orden de aparición<input type="number" name="orden" min="0" max="999" value="0" /></label>
             <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked /> Mostrar en la portada</label>
             <button type="submit" class="button button-primary">Agregar al portal</button>
@@ -60,7 +60,7 @@
                         </select></label>
                         <label>Nombre para mostrar<input name="titulo" maxlength="150" value="@item.titulo" required /></label>
                         <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="3">@item.descripcion</textarea></label>
-                        <label>Cambiar fotografía<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+                        <label>Cambiar fotografía<input type="file" name="imagen" data-portal-image accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp" /><img class="portal-upload-preview" alt="Vista previa" hidden /></label>
                         <label>Orden<input type="number" name="orden" min="0" max="999" value="@item.orden" /></label>
                         <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked="@item.visible" /> Mostrar en la portada</label>
                         <button type="submit" class="button button-primary">Guardar cambios</button>
@@ -91,7 +91,7 @@
             </select></label>
             <label>Nombre para mostrar<input name="titulo" maxlength="150" placeholder="Si queda vacío, se usa el nombre del servicio" /></label>
             <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="2" placeholder="Explica brevemente en qué consiste"></textarea></label>
-            <label>Imagen JPG, PNG o WEBP<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+            <label>Imagen JPG, JFIF, PNG o WEBP<input type="file" name="imagen" data-portal-image accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp" /><img class="portal-upload-preview" alt="Vista previa" hidden /></label>
             <label>Orden de aparición<input type="number" name="orden" min="0" max="999" value="0" /></label>
             <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked /> Mostrar en la portada</label>
             <button type="submit" class="button button-primary">Agregar al portal</button>
@@ -126,7 +126,7 @@
                         </select></label>
                         <label>Nombre para mostrar<input name="titulo" maxlength="150" value="@item.titulo" required /></label>
                         <label class="portal-wide">Presentación<textarea name="descripcion" maxlength="600" rows="3">@item.descripcion</textarea></label>
-                        <label>Cambiar imagen<input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+                        <label>Cambiar imagen<input type="file" name="imagen" data-portal-image accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp" /><img class="portal-upload-preview" alt="Vista previa" hidden /></label>
                         <label>Orden<input type="number" name="orden" min="0" max="999" value="@item.orden" /></label>
                         <label class="portal-visibility"><input type="checkbox" name="visible" value="true" checked="@item.visible" /> Mostrar en la portada</label>
                         <button type="submit" class="button button-primary">Guardar cambios</button>

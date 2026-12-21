@@ -39,6 +39,9 @@ namespace ClinicaDental.Controllers
                 .OrderBy(h => h.dia_semana)
                 .ThenBy(h => h.hora_inicio)
                 .ToListAsync();
+            ViewBag.ServiciosAsignados = await _context.odontologo_servicios.Include(x => x.servicio_navigation)
+                .Where(x => x.id_odontologo == id).OrderBy(x => x.servicio_navigation!.nombre).ToListAsync();
+            ViewBag.ServiciosDisponibles = await _context.servicios.Where(s => s.activo).OrderBy(s => s.nombre).ToListAsync();
 
             return View(odontologo);
         }
@@ -192,6 +195,68 @@ namespace ClinicaDental.Controllers
                 TempData["Success"] = "Odontólogo eliminado.";
             }
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost, Authorize(Roles = "Administrador"), ValidateAntiForgeryToken]
+        public async Task<IActionResult> AgregarHorario(int id, short dia, TimeSpan inicio, TimeSpan fin)
+        {
+            if (!await _context.odontologos.AnyAsync(o => o.id_odontologo == id)) return NotFound();
+            if (dia is < 0 or > 6 || inicio < TimeSpan.Zero || fin >= TimeSpan.FromDays(1) || fin <= inicio ||
+                await _context.horarios.AnyAsync(h => h.id_odontologo == id && h.activo && h.dia_semana == dia &&
+                    inicio < h.hora_fin && h.hora_inicio < fin))
+            {
+                TempData["Error"] = "Revisa el día y las horas. El horario debe ser válido y no superponerse con otro.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            _context.horarios.Add(new horario { id_odontologo = id, dia_semana = dia, hora_inicio = inicio, hora_fin = fin, activo = true });
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Horario agregado.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost, Authorize(Roles = "Administrador"), ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuitarHorario(int id, int horarioId)
+        {
+            var row = await _context.horarios.FirstOrDefaultAsync(h => h.id_horario == horarioId && h.id_odontologo == id);
+            if (row == null) return NotFound();
+            row.activo = false;
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Horario desactivado para nuevas reservas.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost, Authorize(Roles = "Administrador"), ValidateAntiForgeryToken]
+        public async Task<IActionResult> AsignarServicio(int id, int servicioId, int? minutos)
+        {
+            if (!await _context.odontologos.AnyAsync(o => o.id_odontologo == id) ||
+                !await _context.servicios.AnyAsync(s => s.id_servicio == servicioId && s.activo)) return NotFound();
+            if (minutos is <= 0 or > 480)
+            {
+                TempData["Error"] = "La duración debe estar entre 1 y 480 minutos.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            var row = await _context.odontologo_servicios.FirstOrDefaultAsync(x => x.id_odontologo == id && x.id_servicio == servicioId);
+            if (row == null)
+            {
+                row = new odontologo_servicio { id_odontologo = id, id_servicio = servicioId };
+                _context.odontologo_servicios.Add(row);
+            }
+            row.habilitado = true;
+            row.duracion_personalizada = minutos;
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Servicio habilitado para el profesional.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost, Authorize(Roles = "Administrador"), ValidateAntiForgeryToken]
+        public async Task<IActionResult> QuitarServicio(int id, int servicioId)
+        {
+            var row = await _context.odontologo_servicios.FirstOrDefaultAsync(x => x.id_odontologo == id && x.id_servicio == servicioId);
+            if (row == null) return NotFound();
+            row.habilitado = false;
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Servicio deshabilitado para nuevas reservas.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         private async Task LoadEspecialidades(int? selectedId = null)

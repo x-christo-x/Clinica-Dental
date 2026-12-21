@@ -137,20 +137,20 @@ public class TratamientosController : Controller
             return RedirectToAction(nameof(Details), new { id = id_tratamiento });
         }
 
-        await using var transaction = await _context.Database.BeginTransactionAsync();
-        _context.detalle_tratamientos.Add(new detalle_tratamiento
+        await _context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
-            id_tratamiento = id_tratamiento,
-            id_servicio = id_servicio,
-            pieza_fdi = string.IsNullOrWhiteSpace(pieza_fdi) ? null : pieza_fdi.Trim(),
-            cantidad = cantidad,
-            precio_unitario = service.precio_referencial,
-            descuento_item = descuento_item,
-            subtotal_linea = lineGross - descuento_item
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            _context.detalle_tratamientos.Add(new detalle_tratamiento
+            {
+                id_tratamiento = id_tratamiento, id_servicio = id_servicio,
+                pieza_fdi = string.IsNullOrWhiteSpace(pieza_fdi) ? null : pieza_fdi.Trim(),
+                cantidad = cantidad, precio_unitario = service.precio_referencial,
+                descuento_item = descuento_item, subtotal_linea = lineGross - descuento_item
+            });
+            await _context.SaveChangesAsync();
+            await RecalculateTotalsAsync(treatment);
+            await transaction.CommitAsync();
         });
-        await _context.SaveChangesAsync();
-        await RecalculateTotalsAsync(treatment);
-        await transaction.CommitAsync();
         TempData["Success"] = "Servicio agregado al tratamiento.";
         return RedirectToAction(nameof(Details), new { id = id_tratamiento });
     }
@@ -172,11 +172,14 @@ public class TratamientosController : Controller
             TempData["Error"] = "No se pueden cambiar los servicios después de registrar pagos.";
             return RedirectToAction(nameof(Details), new { id = id_tratamiento });
         }
-        await using var transaction = await _context.Database.BeginTransactionAsync();
-        _context.detalle_tratamientos.Remove(detail);
-        await _context.SaveChangesAsync();
-        await RecalculateTotalsAsync(treatment);
-        await transaction.CommitAsync();
+        await _context.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            _context.detalle_tratamientos.Remove(detail);
+            await _context.SaveChangesAsync();
+            await RecalculateTotalsAsync(treatment);
+            await transaction.CommitAsync();
+        });
         TempData["Success"] = "Servicio retirado del tratamiento.";
         return RedirectToAction(nameof(Details), new { id = id_tratamiento });
     }

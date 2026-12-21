@@ -3,7 +3,40 @@
     ViewData["Title"] = "Panel Principal";
     bool dbConnected = ViewBag.DbConnected ?? false;
     var citasProximas = Model ?? Enumerable.Empty<cita>();
+    var recepcion = User.IsInRole("Secretaria");
+    var profesional = User.IsInRole("Odontologo");
+    var rolPanel = recepcion ? "Recepción" : profesional ? "Odontología" : "Administración";
 }
+
+<section class="role-welcome" aria-labelledby="role-panel-title">
+    <div>
+        <p class="role-kicker">Más Sonrisa · @rolPanel</p>
+        <h1 id="role-panel-title">@(recepcion ? "Panel de recepción" : profesional ? "Panel odontológico" : "Panel administrativo")</h1>
+        <p>@(recepcion ? "Organiza las llegadas, confirma citas y registra los pagos del día." : profesional ? "Consulta tu agenda y continúa las atenciones clínicas." : "Consulta la actividad de la clínica y gestiona sus recursos.")</p>
+    </div>
+    <div class="role-actions">
+        @if (recepcion)
+        {
+            <a asp-controller="Citas" asp-action="Index"><i class="bi bi-calendar-week"></i>Agenda y confirmaciones</a>
+            <a asp-controller="Pacientes" asp-action="Index"><i class="bi bi-people"></i>Pacientes</a>
+            <a asp-controller="Pagos" asp-action="Index"><i class="bi bi-cash-coin"></i>Pagos</a>
+            <a asp-controller="Recordatorios" asp-action="Index"><i class="bi bi-bell"></i>Avisos</a>
+        }
+        else if (profesional)
+        {
+            <a asp-controller="Citas" asp-action="Index"><i class="bi bi-calendar-week"></i>Agenda</a>
+            <a asp-controller="Consultas" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i>Consultas</a>
+            <a asp-controller="Tratamientos" asp-action="Index"><i class="bi bi-bandaid"></i>Tratamientos</a>
+        }
+        else
+        {
+            <a asp-controller="Admin" asp-action="Index"><i class="bi bi-people-gear"></i>Usuarios</a>
+            <a asp-controller="Odontologos" asp-action="Index"><i class="bi bi-person-badge"></i>Profesionales</a>
+            <a asp-controller="Portal" asp-action="Index"><i class="bi bi-window"></i>Portal público</a>
+            <a asp-controller="Recordatorios" asp-action="Index"><i class="bi bi-bell"></i>Avisos</a>
+        }
+    </div>
+</section>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>

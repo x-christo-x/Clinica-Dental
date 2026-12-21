@@ -35,6 +35,8 @@ namespace ClinicaDental.Models.Entities
 
         public bool es_menor { get; set; } = false;
 
+        public bool notificaciones_whatsapp { get; set; }
+
         public DateTime creado_en { get; set; } = DateTime.UtcNow;
 
         [ForeignKey("id_usuario")]

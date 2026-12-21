@@ -5,7 +5,7 @@
     <section class="calendar-panel" aria-label="Calendario de citas">
         <div class="calendar-toolbar">
             <div><h2>@Model.MonthLabel</h2><p>Selecciona una fecha del calendario</p></div>
-            <div class="calendar-nav"><a class="calendar-arrow" asp-action="Index" asp-route-mes="@prev.Month" asp-route-anio="@prev.Year" asp-route-fecha="@Model.SelectedDate.ToString("yyyy-MM-dd")" aria-label="Mes anterior">‹</a><a class="today-button" asp-action="Index" asp-route-mes="@DateTime.Today.Month" asp-route-anio="@DateTime.Today.Year" asp-route-fecha="@DateTime.Today.ToString("yyyy-MM-dd")">Hoy</a><a class="calendar-arrow" asp-action="Index" asp-route-mes="@next.Month" asp-route-anio="@next.Year" asp-route-fecha="@Model.SelectedDate.ToString("yyyy-MM-dd")" aria-label="Mes siguiente">›</a></div>
+            <div class="calendar-nav"><a class="calendar-arrow" asp-action="Index" asp-route-mes="@prev.Month" asp-route-anio="@prev.Year" asp-route-fecha="@prev.ToString("yyyy-MM-dd")" aria-label="Mes anterior">‹</a><a class="today-button" asp-action="Index" asp-route-mes="@ClinicTime.Now.Month" asp-route-anio="@ClinicTime.Now.Year" asp-route-fecha="@ClinicTime.Now.ToString("yyyy-MM-dd")">Hoy</a><a class="calendar-arrow" asp-action="Index" asp-route-mes="@next.Month" asp-route-anio="@next.Year" asp-route-fecha="@next.ToString("yyyy-MM-dd")" aria-label="Mes siguiente">›</a></div>
         </div>
         <div class="calendar-grid calendar-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
         <div class="calendar-grid calendar-days">

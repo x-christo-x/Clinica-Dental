@@ -1,0 +1,30 @@
+@model IEnumerable<recordatorio_cita>
+@{ ViewData["Title"] = "Avisos de citas"; }
+<div class="page-heading">
+    <div><p class="eyebrow">Recepción</p><h1>Avisos de citas</h1><p class="muted-lead">Consulta los últimos avisos enviados, pendientes o fallidos.</p></div>
+    <a asp-controller="Citas" asp-action="Index" class="button button-outline">Volver a la agenda</a>
+</div>
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Cita</th><th>Aviso</th><th>Canal</th><th>Estado</th><th>Intentos</th><th>Enviado</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var row in Model)
+        {
+            <tr>
+                <td><a asp-controller="Citas" asp-action="Details" asp-route-id="@row.id_cita">#@row.id_cita</a></td>
+                <td>@row.tipo_evento?.Replace('_', ' ')</td><td>@row.canal</td>
+                <td><span class="badge @(row.estado == "ENVIADO" ? "bg-success" : row.estado == "FALLIDO" ? "bg-danger" : "bg-secondary")">@row.estado</span></td>
+                <td>@row.intentos</td>
+                <td>@(row.enviado_en.HasValue ? ClinicTime.FromUtc(row.enviado_en.Value).ToString("dd/MM/yyyy HH:mm") : "—")</td>
+                <td>
+                    @if (row.estado == "FALLIDO")
+                    {
+                        <form asp-action="Reintentar" method="post"><input type="hidden" name="id" value="@row.id_recordatorio" /><button class="btn btn-sm btn-outline-primary" type="submit">Reintentar</button></form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="7" class="text-center text-muted">Aún no hay avisos registrados.</td></tr> }
+        </tbody>
+    </table>
+</div>

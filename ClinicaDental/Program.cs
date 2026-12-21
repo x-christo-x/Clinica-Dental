@@ -54,6 +54,14 @@ builder.Services.AddHttpClient<SupabaseAuthService>((_, client) =>
 });
 builder.Services.AddHttpClient<SupabaseStorageService>();
 builder.Services.AddScoped<PatientFilesService>();
+builder.Services.AddScoped<ClinicaDental.Services.AppointmentEligibility>();
+builder.Services.AddScoped<ClinicaDental.Services.AppointmentNotificationQueue>();
+builder.Services.AddHttpClient();
+builder.Services.AddHostedService<ClinicaDental.Services.AppointmentNotificationWorker>();
+builder.Services.AddScoped<ClinicaDental.Services.AppointmentNotificationQueue>();
+builder.Services.AddHttpClient();
+builder.Services.AddHostedService<ClinicaDental.Services.AppointmentNotificationWorker>();
+builder.Services.AddScoped<ClinicaDental.Services.AppointmentEligibility>();
 builder.Services.AddAntiforgery(options =>
 {
     // Use a new, stable cookie name so browsers discard tokens issued by the

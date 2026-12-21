@@ -67,6 +67,23 @@
         });
     });
 
+    document.querySelectorAll('[data-portal-image]').forEach(input => {
+        let previewUrl;
+        input.addEventListener('change', () => {
+            const preview = input.parentElement.querySelector('.portal-upload-preview');
+            if (!preview) return;
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            const file = input.files?.[0];
+            preview.hidden = !file;
+            if (file) {
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+            } else {
+                preview.removeAttribute('src');
+            }
+        });
+    });
+
     const sections = document.querySelectorAll('[data-reveal]');
     if (!sections.length || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.body.classList.add('reveal-ready');

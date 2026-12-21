@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ClinicaDental.Models;
 using ClinicaDental.Models.Entities;
+using ClinicaDental.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,9 +14,10 @@ public class PacientePortalController : Controller
     private readonly ClinicaDbContext _context;
     private readonly PatientFilesService _files;
     private readonly ILogger<PacientePortalController> _logger;
+    private readonly AppointmentEligibility _eligibility;
 
-    public PacientePortalController(ClinicaDbContext context, PatientFilesService files, ILogger<PacientePortalController> logger)
-    { _context = context; _files = files; _logger = logger; }
+    public PacientePortalController(ClinicaDbContext context, PatientFilesService files, ILogger<PacientePortalController> logger, AppointmentEligibility eligibility)
+    { _context = context; _files = files; _logger = logger; _eligibility = eligibility; }
 
     public async Task<IActionResult> Index()
     {
@@ -99,7 +101,9 @@ public class PacientePortalController : Controller
             ModelState.AddModelError(nameof(model.PreferredStart), "Selecciona una fecha y hora futura.");
 
         var startUtc = model.PreferredStart == default ? DateTime.UtcNow : ClinicTime.ToUtc(model.PreferredStart);
-        var duration = service?.duracion_minutos > 0 ? service.duracion_minutos : 30;
+        var eligibility = await _eligibility.CheckAsync(patient.id_paciente, model.DentistId, model.ServiceId, startUtc);
+        if (eligibility.Error != null) ModelState.AddModelError(nameof(model.DentistId), eligibility.Error);
+        var duration = eligibility.Minutes > 0 ? eligibility.Minutes : 30;
         var endUtc = startUtc.AddMinutes(duration);
         if (dentist != null && service != null && model.PreferredStart > ClinicTime.Now)
         {
@@ -182,7 +186,6 @@ public class PacientePortalController : Controller
         }
 
         var user = await _context.usuarios.SingleAsync(u => u.id_usuario == userId.Value);
-        await using var transaction = await _context.Database.BeginTransactionAsync(HttpContext.RequestAborted);
         if (guardian == null)
         {
             guardian = await _context.responsables.FirstOrDefaultAsync(r => r.documento == model.ResponsableDocumento);
@@ -198,7 +201,6 @@ public class PacientePortalController : Controller
                     email = user.email
                 };
                 _context.responsables.Add(guardian);
-                await _context.SaveChangesAsync(HttpContext.RequestAborted);
             }
             else
             {
@@ -213,7 +215,6 @@ public class PacientePortalController : Controller
                 guardian.apellidos = model.ResponsableApellidos!;
                 guardian.telefono = model.ResponsableTelefono!;
                 guardian.email = user.email;
-                await _context.SaveChangesAsync(HttpContext.RequestAborted);
             }
         }
         var dependent = new paciente
@@ -230,19 +231,49 @@ public class PacientePortalController : Controller
             creado_en = DateTime.UtcNow
         };
         _context.pacientes.Add(dependent);
-        await _context.SaveChangesAsync(HttpContext.RequestAborted);
         _context.paciente_responsables.Add(new paciente_responsable
         {
-            id_paciente = dependent.id_paciente,
-            id_responsable = guardian.id_responsable,
+            paciente_navigation = dependent,
+            responsable_navigation = guardian,
             parentesco = model.Parentesco,
             consentimiento_firmado = true,
             es_principal = true
         });
-        _context.historias_clinicas.Add(new historia_clinica { id_paciente = dependent.id_paciente, activo = true, creado_en = DateTime.UtcNow });
+        _context.historias_clinicas.Add(new historia_clinica { paciente_navigation = dependent, activo = true, creado_en = DateTime.UtcNow });
         await _context.SaveChangesAsync(HttpContext.RequestAborted);
-        await transaction.CommitAsync(HttpContext.RequestAborted);
         TempData["Success"] = "El menor quedó agregado a tu grupo familiar.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateNotifications(int patientId, bool whatsapp, string? phone)
+    {
+        var userId = await CurrentUserIdAsync();
+        if (userId == null) return Challenge();
+        var patient = await RelatedPatientsQuery(userId.Value).FirstOrDefaultAsync(p => p.id_paciente == patientId);
+        if (patient == null) return Forbid();
+        phone = phone?.Trim();
+        var digits = new string((phone ?? "").Where(char.IsDigit).ToArray());
+        if (whatsapp && (digits.Length < 8 || digits.Length > 15))
+        {
+            TempData["Error"] = "Indica un teléfono válido para recibir avisos por WhatsApp.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (AppointmentEligibility.IsMinor(patient.fecha_nacimiento, ClinicTime.Now.Date))
+        {
+            var guardian = await _context.responsables.FirstOrDefaultAsync(r => r.id_usuario == userId.Value &&
+                _context.paciente_responsables.Any(link => link.id_paciente == patientId && link.id_responsable == r.id_responsable));
+            if (guardian == null)
+            {
+                TempData["Error"] = "Recepción debe vincular al responsable antes de activar WhatsApp.";
+                return RedirectToAction(nameof(Index));
+            }
+            if (!string.IsNullOrWhiteSpace(phone)) guardian.telefono = phone;
+        }
+        else if (!string.IsNullOrWhiteSpace(phone)) patient.telefono = phone;
+        patient.notificaciones_whatsapp = whatsapp;
+        await _context.SaveChangesAsync();
+        TempData["Success"] = "Preferencias de avisos guardadas.";
         return RedirectToAction(nameof(Index));
     }
 

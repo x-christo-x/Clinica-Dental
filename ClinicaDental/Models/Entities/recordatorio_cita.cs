@@ -27,6 +27,9 @@ namespace ClinicaDental.Models.Entities
         [StringLength(15)]
         public string estado { get; set; } = "PENDIENTE"; // PENDIENTE, ENVIADO, FALLIDO, CANCELADO
 
+        [StringLength(20)]
+        public string? tipo_evento { get; set; } // CONFIRMADA, CANCELADA, DIA_CITA
+
         public int intentos { get; set; } = 0;
 
         [StringLength(250)]

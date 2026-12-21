@@ -56,6 +56,22 @@ else
             </div>
 
             <div class="portal-subsection">
+                <div class="subsection-title"><h3>Avisos de citas</h3></div>
+                <p class="portal-hint">Recibe la confirmación, cancelación y el recordatorio del día. Para WhatsApp necesitas autorizar los mensajes.</p>
+                <form asp-action="UpdateNotifications" method="post" class="portal-content-form">
+                    <input type="hidden" name="patientId" value="@patient.id_paciente" />
+                    <label>Teléfono de contacto
+                        <input type="tel" name="phone" maxlength="30" value="@(profile.IsMinor ? profile.Guardians.FirstOrDefault()?.responsable_navigation?.telefono : patient.telefono)" placeholder="+591..." />
+                    </label>
+                    <label class="portal-visibility">
+                        <input type="checkbox" name="whatsapp" value="true" checked="@patient.notificaciones_whatsapp" />
+                        Autorizo avisos por WhatsApp
+                    </label>
+                    <button class="button button-primary" type="submit">Guardar preferencias</button>
+                </form>
+            </div>
+
+            <div class="portal-subsection">
                 <div class="subsection-title"><h3>Odontograma</h3></div>
                 <p class="portal-hint">Información clínica registrada por tu odontólogo. Solo el personal clínico puede modificarla.</p>
                 <div class="patient-odontogram-legend"><span><i class="odontogram-dot healthy"></i>En buen estado</span><span><i class="odontogram-dot planned"></i>Tratamiento programado</span><span><i class="odontogram-dot urgent"></i>Atención prioritaria</span></div>

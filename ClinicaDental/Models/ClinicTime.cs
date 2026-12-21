@@ -22,7 +22,7 @@ public static class ClinicTime
 
     private static TimeZoneInfo FindZone()
     {
-        foreach (var id in new[] { "America/Caracas", "Venezuela Standard Time" })
+        foreach (var id in new[] { "America/La_Paz", "SA Western Standard Time" })
         {
             try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
             catch (TimeZoneNotFoundException) { }

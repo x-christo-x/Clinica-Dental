@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Detalle de Odontólogo";
     var horarios = ViewBag.Horarios as IEnumerable<horario> ?? Enumerable.Empty<horario>();
+    var asignados = ViewBag.ServiciosAsignados as IEnumerable<odontologo_servicio> ?? Enumerable.Empty<odontologo_servicio>();
+    var disponibles = ViewBag.ServiciosDisponibles as IEnumerable<servicio> ?? Enumerable.Empty<servicio>();
     string[] dias = { "Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado" };
 }
 
@@ -32,7 +34,7 @@
             <div class="card-header bg-white fw-semibold">Horarios de Atención</div>
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
-                    <thead class="table-light"><tr><th>Día</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>
+                    <thead class="table-light"><tr><th>Día</th><th>Inicio</th><th>Fin</th><th>Estado</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var h in horarios)
                         {
@@ -41,6 +43,12 @@
                                 <td>@h.hora_inicio.ToString(@"hh\:mm")</td>
                                 <td>@h.hora_fin.ToString(@"hh\:mm")</td>
                                 <td>@(h.activo ? "Activo" : "Inactivo")</td>
+                                <td>
+                                    @if (h.activo && User.IsInRole("Administrador"))
+                                    {
+                                        <form asp-action="QuitarHorario" method="post"><input type="hidden" name="id" value="@Model.id_odontologo" /><input type="hidden" name="horarioId" value="@h.id_horario" /><button class="btn btn-sm btn-outline-secondary" type="submit">Desactivar</button></form>
+                                    }
+                                </td>
                             </tr>
                         }
                         @if (!horarios.Any())
@@ -50,6 +58,41 @@
                     </tbody>
                 </table>
             </div>
+            @if (User.IsInRole("Administrador"))
+            {
+                <form asp-action="AgregarHorario" method="post" class="card-body row g-2">
+                    <input type="hidden" name="id" value="@Model.id_odontologo" />
+                    <div class="col-sm-4"><label class="form-label">Día<select name="dia" class="form-select">@for (var i = 0; i < dias.Length; i++) { <option value="@i">@dias[i]</option> }</select></label></div>
+                    <div class="col-sm-4"><label class="form-label">Inicio<input name="inicio" type="time" class="form-control" required /></label></div>
+                    <div class="col-sm-4"><label class="form-label">Fin<input name="fin" type="time" class="form-control" required /></label></div>
+                    <div><button class="btn btn-primary" type="submit">Agregar horario</button></div>
+                </form>
+            }
         </div>
     </div>
 </div>
+
+<section class="card border-0 shadow-sm mt-3">
+    <div class="card-header bg-white fw-semibold">Servicios del profesional</div>
+    <div class="card-body">
+        @foreach (var assignment in asignados)
+        {
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span>@(assignment.servicio_navigation?.nombre ?? "Servicio") · @(assignment.habilitado ? "Habilitado" : "Deshabilitado")</span>
+                @if (assignment.habilitado && User.IsInRole("Administrador"))
+                {
+                    <form asp-action="QuitarServicio" method="post"><input type="hidden" name="id" value="@Model.id_odontologo" /><input type="hidden" name="servicioId" value="@assignment.id_servicio" /><button type="submit" class="btn btn-sm btn-outline-secondary">Deshabilitar</button></form>
+                }
+            </div>
+        }
+        @if (User.IsInRole("Administrador"))
+        {
+            <form asp-action="AsignarServicio" method="post" class="row g-2">
+                <input type="hidden" name="id" value="@Model.id_odontologo" />
+                <div class="col-md-6"><label class="form-label">Servicio<select name="servicioId" class="form-select" required><option value="">Seleccionar</option>@foreach (var service in disponibles) { <option value="@service.id_servicio">@service.nombre</option> }</select></label></div>
+                <div class="col-md-3"><label class="form-label">Duración especial (min)<input name="minutos" type="number" min="1" max="480" class="form-control" placeholder="Por defecto" /></label></div>
+                <div class="col-md-3 align-self-end"><button type="submit" class="btn btn-primary">Habilitar servicio</button></div>
+            </form>
+        }
+    </div>
+</section>

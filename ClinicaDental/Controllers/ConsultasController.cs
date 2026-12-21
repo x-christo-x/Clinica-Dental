@@ -3,6 +3,7 @@ using ClinicaDental.Models.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using ClinicaDental.Services;
 
 namespace ClinicaDental.Controllers
 {
@@ -95,12 +96,20 @@ namespace ClinicaDental.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(consulta model)
         {
-            var cita = await _context.citas.FirstOrDefaultAsync(c => c.id_cita == model.id_cita);
+            var cita = await _context.citas.Include(c => c.paciente_navigation)
+                .Include(c => c.odontologo_navigation).ThenInclude(o => o!.especialidad_navigation)
+                .FirstOrDefaultAsync(c => c.id_cita == model.id_cita);
             if (cita == null)
                 ModelState.AddModelError(nameof(model.id_cita), "Seleccione una cita válida.");
             else
             {
                 model.id_odontologo = cita.id_odontologo;
+                if (cita.paciente_navigation != null &&
+                    AppointmentEligibility.IsPediatric(cita.odontologo_navigation?.especialidad_navigation?.nombre) &&
+                    !AppointmentEligibility.IsMinor(cita.paciente_navigation.fecha_nacimiento, ClinicTime.FromUtc(cita.fecha_hora_inicio).Date))
+                    ModelState.AddModelError(nameof(model.id_cita), "Odontopediatría atiende únicamente a menores de 18 años.");
+                if (cita.estado is "PENDIENTE" or "CANCELADA" or "NO ASISTIÓ")
+                    ModelState.AddModelError(nameof(model.id_cita), "Confirma la cita antes de registrar la atención.");
                 var historia = await _context.historias_clinicas.FirstOrDefaultAsync(h => h.id_paciente == cita.id_paciente && h.activo);
                 if (historia == null)
                     ModelState.AddModelError(nameof(model.id_cita), "El paciente de esta cita no tiene una historia clínica activa.");

@@ -14,7 +14,7 @@ namespace ClinicaDental.Controllers
 
         public IActionResult Index()
         {
-            return View();
+            return RedirectToAction("Dashboard", "Home");
         }
     }
 }

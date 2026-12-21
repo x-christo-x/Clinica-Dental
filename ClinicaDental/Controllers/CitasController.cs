@@ -1,5 +1,6 @@
 using ClinicaDental.Models;
 using ClinicaDental.Models.Entities;
+using ClinicaDental.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,10 @@ namespace ClinicaDental.Controllers;
 public class CitasController : Controller
 {
     private readonly ClinicaDbContext _context;
-    public CitasController(ClinicaDbContext context) => _context = context;
+    private readonly AppointmentEligibility _eligibility;
+    private readonly AppointmentNotificationQueue _notifications;
+    public CitasController(ClinicaDbContext context, AppointmentEligibility eligibility, AppointmentNotificationQueue notifications)
+    { _context = context; _eligibility = eligibility; _notifications = notifications; }
 
     public static readonly string[] EstadosValidos = { "PENDIENTE", "CONFIRMADA", "EN ESPERA", "EN ATENCIÓN", "FINALIZADA", "CANCELADA", "NO ASISTIÓ" };
     private static readonly IReadOnlyDictionary<string, string[]> Transiciones = new Dictionary<string, string[]>
@@ -35,7 +39,8 @@ public class CitasController : Controller
         var utcEnd = ClinicTime.ToUtc(month.AddMonths(1));
         var appointments = await _context.citas
             .Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation)
-            .Where(c => c.fecha_hora_inicio >= utcStart && c.fecha_hora_inicio < utcEnd && c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ")
+            .Where(c => c.fecha_hora_inicio >= utcStart && c.fecha_hora_inicio < utcEnd &&
+                (estado != null || (c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ")))
             .OrderBy(c => c.fecha_hora_inicio).ToListAsync();
         var localByDay = appointments.GroupBy(c => ClinicTime.FromUtc(c.fecha_hora_inicio).Date)
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -49,7 +54,7 @@ public class CitasController : Controller
         var selected = localByDay.TryGetValue(selectedDate, out var selectedItems)
             ? selectedItems.Where(c => EstadosValidos.Contains(estado ?? string.Empty)
                 ? c.estado == estado
-                : c.estado is "PENDIENTE" or "CONFIRMADA").ToList()
+                : c.estado is "PENDIENTE" or "CONFIRMADA" or "EN ESPERA" or "EN ATENCIÓN").ToList()
             : [];
         return View(new AppointmentCalendarViewModel
         {
@@ -136,9 +141,11 @@ public class CitasController : Controller
         current.id_servicio = model.id_servicio;
         current.fecha_hora_inicio = model.fecha_hora_inicio;
         current.fecha_hora_fin = model.fecha_hora_fin;
+        var previousState = current.estado;
         current.estado = model.estado;
         current.motivo_cancelacion = model.estado == "CANCELADA" ? model.motivo_cancelacion?.Trim() : null;
         current.actualizado_en = DateTime.UtcNow;
+        await _notifications.StateChangedAsync(current, previousState);
         await _context.SaveChangesAsync();
         TempData["Success"] = "Cita actualizada.";
         return RedirectToAction(nameof(Details), new { id });
@@ -155,9 +162,11 @@ public class CitasController : Controller
             TempData["Error"] = $"No se permite cambiar de {item.estado} a {nuevoEstado}.";
             return RedirectToAction(nameof(Details), new { id });
         }
+        var previousState = item.estado;
         item.estado = nuevoEstado;
         item.actualizado_en = DateTime.UtcNow;
         item.motivo_cancelacion = nuevoEstado == "CANCELADA" ? "Cancelada desde la agenda." : null;
+        await _notifications.StateChangedAsync(item, previousState);
         await _context.SaveChangesAsync();
         TempData["Success"] = "Estado de la cita actualizado.";
         return RedirectToAction(nameof(Details), new { id });
@@ -187,6 +196,14 @@ public class CitasController : Controller
 
     private async Task ValidateAppointment(cita model, int? excludeId = null)
     {
+        if (model.estado != "CANCELADA" && model.id_paciente > 0 && model.id_odontologo > 0 && model.id_servicio > 0 && model.fecha_hora_inicio != default)
+        {
+            var eligibility = await _eligibility.CheckAsync(model.id_paciente, model.id_odontologo, model.id_servicio, model.fecha_hora_inicio);
+            if (eligibility.Error != null)
+                ModelState.AddModelError(string.Empty, eligibility.Error);
+            else
+                model.fecha_hora_fin = model.fecha_hora_inicio.AddMinutes(eligibility.Minutes);
+        }
         if (model.fecha_hora_fin <= model.fecha_hora_inicio)
             ModelState.AddModelError(nameof(model.fecha_hora_fin), "La hora de fin debe ser posterior al inicio.");
         if (!EstadosValidos.Contains(model.estado))
@@ -200,7 +217,7 @@ public class CitasController : Controller
         if (!patientExists) ModelState.AddModelError(nameof(model.id_paciente), "Seleccione un paciente válido.");
         if (!dentistExists) ModelState.AddModelError(nameof(model.id_odontologo), "Seleccione un odontólogo activo.");
         if (!serviceExists) ModelState.AddModelError(nameof(model.id_servicio), "Seleccione un servicio activo.");
-        if (model.fecha_hora_fin <= model.fecha_hora_inicio || !dentistExists) return;
+        if (model.estado == "CANCELADA" || model.fecha_hora_fin <= model.fecha_hora_inicio || !dentistExists) return;
 
         var overlaps = await _context.citas.AnyAsync(c => c.id_odontologo == model.id_odontologo && c.id_cita != excludeId && c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" && model.fecha_hora_inicio < c.fecha_hora_fin && c.fecha_hora_inicio < model.fecha_hora_fin);
         if (overlaps) ModelState.AddModelError(nameof(model.fecha_hora_inicio), "El odontólogo ya tiene una cita en ese horario.");
