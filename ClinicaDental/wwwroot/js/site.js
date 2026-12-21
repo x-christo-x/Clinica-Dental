@@ -1,4 +1,17 @@
 (() => {
+    document.querySelectorAll('[data-toggle-password]').forEach(toggle => {
+        const wrapper = toggle.closest('.password-field');
+        const field = wrapper?.querySelector('input');
+        if (!field) return;
+        toggle.addEventListener('click', () => {
+            const visible = field.type === 'password';
+            field.type = visible ? 'text' : 'password';
+            toggle.setAttribute('aria-pressed', String(visible));
+            toggle.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            toggle.classList.toggle('is-visible', visible);
+        });
+    });
+
     const registerForm = document.querySelector('[data-register-form]');
     registerForm?.addEventListener('submit', () => {
         const submitButton = registerForm.querySelector('[data-register-submit]');
