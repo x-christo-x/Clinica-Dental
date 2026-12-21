@@ -32,6 +32,7 @@ builder.Configuration["Supabase:ServiceRoleKey"] = supabaseServiceRoleKey;
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -140,7 +141,17 @@ if (!app.Environment.IsDevelopment())
 
 app.UseForwardedHeaders();
 app.UseHttpsRedirection();
-app.UseStaticFiles(); // Usar en lugar de UseStaticAssets
+app.UseResponseCompression();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        // Versioned assets can be cached longer than unversioned files.
+        var versioned = context.Context.Request.Query.ContainsKey("v");
+        context.Context.Response.Headers.CacheControl = versioned
+            ? "public,max-age=31536000,immutable" : "public,max-age=86400";
+    }
+});
 
 app.UseRouting();
 

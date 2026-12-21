@@ -9,7 +9,7 @@ RUN dotnet restore "ClinicaDental/ClinicaDental.csproj"
 
 # Copy the rest of the project and publish
 COPY . .
-RUN dotnet publish "ClinicaDental/ClinicaDental.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "ClinicaDental/ClinicaDental.csproj" --no-restore -c Release -o /app/publish /p:UseAppHost=false
 
 # Stage 2: Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
