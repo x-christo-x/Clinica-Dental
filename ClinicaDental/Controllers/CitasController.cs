@@ -233,7 +233,24 @@ public class CitasController : Controller
         item.actualizado_en = DateTime.UtcNow;
         item.motivo_cancelacion = nuevoEstado == "CANCELADA" ? "Cancelada desde la agenda." : null;
         await _notifications.StateChangedAsync(item, previousState);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.GetBaseException() is PostgresException { SqlState: "23505", ConstraintName: "recordatorio_cita_id_cita_canal_key" })
+        {
+            // Compatible with Supabase before NotificacionesCitas.sql is reapplied.
+            // Persist the status and leave the already existing reminder untouched.
+            _context.ChangeTracker.Clear();
+            var retry = await _context.citas.FindAsync(id);
+            if (retry == null) return NotFound();
+            retry.estado = nuevoEstado;
+            retry.actualizado_en = DateTime.UtcNow;
+            retry.motivo_cancelacion = nuevoEstado == "CANCELADA" ? "Cancelada desde la agenda." : null;
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Estado actualizado. El aviso existente se conservará.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
         TempData["Success"] = "Estado de la cita actualizado.";
         return RedirectToAction(nameof(Details), new { id });
     }
