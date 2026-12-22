@@ -8,7 +8,7 @@
     const dentist = form.querySelector('[name="DentistId"]');
     const service = form.querySelector('[name="ServiceId"]');
     const patient = form.querySelector('[name="PatientId"]');
-    if (!start || !slot || !help || !dentist || !service || !patient) return;
+    if (!start || !dentist || !service || !patient) return;
 
     let slotRequest;
     let optionsRequest;
@@ -18,6 +18,7 @@
     const isPlaceholder = value => !value || value === '0';
 
     const syncStart = () => {
+        if (!slot) return;
         if (slot.value && datePart()) {
             start.value = `${datePart()}T${slot.value}`;
             start.dispatchEvent(new Event('input', { bubbles: true }));
@@ -25,6 +26,7 @@
     };
 
     const resetSlot = (text, disabled = true) => {
+        if (!slot) return;
         slot.replaceChildren(new Option(text, ''));
         slot.disabled = disabled;
     };
@@ -56,17 +58,18 @@
             const options = await response.json();
             replaceOptions(dentist, options.dentists ?? [], 'Selecciona un profesional', previousDentist);
             replaceOptions(service, options.services ?? [], 'Selecciona un servicio', previousService);
-            if (!options.dentists?.length) help.textContent = 'No hay un profesional compatible con la edad del paciente.';
+            if (!options.dentists?.length && help) help.textContent = 'No hay un profesional compatible con la edad del paciente.';
             else if (dentist.value && dentist.value !== previousDentist) service.value = '0';
         } catch (error) {
             if (error.name === 'AbortError') return;
             replaceOptions(dentist, [], 'No se pudieron filtrar profesionales');
             replaceOptions(service, [], 'Selecciona un profesional');
-            help.textContent = 'No se pudieron filtrar las opciones. Actualiza la página e inténtalo nuevamente.';
+            if (help) help.textContent = 'No se pudieron filtrar las opciones. Actualiza la página e inténtalo nuevamente.';
         }
     };
 
     const refreshSlots = async () => {
+        if (!slot) return;
         slotRequest?.abort();
         slotRequest = new AbortController();
         const date = datePart();
@@ -87,14 +90,14 @@
             resetSlot(slots.length ? 'Selecciona un horario' : 'Sin horarios disponibles', !slots.length);
             slots.forEach(value => slot.add(new Option(value, value)));
             if (selectedTime && slots.includes(selectedTime)) slot.value = selectedTime;
-            help.textContent = slots.length
+            if (help) help.textContent = slots.length
                 ? 'Solo se muestran horarios de la jornada del profesional y sin conflictos de agenda.'
                 : 'Ese profesional no tiene horarios libres para esa fecha o no puede atender a este paciente.';
             slot.disabled = !slots.length;
         } catch (error) {
             if (error.name === 'AbortError') return;
             resetSlot('No se pudieron cargar los horarios');
-            help.textContent = 'No se pudo consultar la disponibilidad. Actualiza la página e inténtalo nuevamente.';
+            if (help) help.textContent = 'No se pudo consultar la disponibilidad. Actualiza la página e inténtalo nuevamente.';
         }
     };
 
@@ -108,7 +111,7 @@
     });
     service.addEventListener('change', refreshSlots);
     start.addEventListener('change', refreshSlots);
-    slot.addEventListener('change', syncStart);
+    slot?.addEventListener('change', syncStart);
     form.addEventListener('submit', syncStart);
 
     (async () => {
