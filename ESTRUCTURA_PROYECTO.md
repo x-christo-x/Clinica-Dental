@@ -331,3 +331,92 @@ La autorización del servidor es la fuente real de seguridad. Ocultar un enlace 
 - Al tocar una entidad, revisar también las relaciones y restricciones de `ClinicaDbContext`.
 - Probar cada flujo con al menos un paciente, una secretaria, un odontólogo y un administrador.
 
+## 13. Referencia archivo por archivo: `Controllers/`
+
+| Archivo | Qué hace | Tablas/servicios relacionados |
+|---|---|---|
+| `AccountController.cs` | Login, registro, OTP, recuperación de contraseña, logout y acceso denegado. | `usuario`, `paciente`, `responsable`, `rol`; `SupabaseAuthService` |
+| `AdminController.cs` | Lista usuarios, cambia roles y elimina cuentas locales/Auth. | `usuario`, `rol`; `SupabaseAuthService` |
+| `CitasController.cs` | Calendario, creación, edición, detalle, estados, eliminación y consulta de horarios disponibles. | `cita`, `horario`, `bloqueo_agenda`, `odontologo_servicio`; `AppointmentEligibility`, avisos |
+| `ConsultasController.cs` | Crea consultas desde citas y registra diagnósticos y piezas del odontograma. | `consulta`, `historia_clinica`, `diagnostico`, `odontograma_registro` |
+| `EspecialidadesController.cs` | CRUD del catálogo de especialidades. | `especialidad` |
+| `HomeController.cs` | Portada pública, redirecciones según rol, dashboard administrativo, privacidad y error. | `portal_contenido`, datos agregados del dashboard |
+| `OdontologosController.cs` | CRUD de odontólogos, perfil profesional, horarios y servicios que puede atender. | `odontologo`, `especialidad`, `horario`, `odontologo_servicio` |
+| `PacientePortalController.cs` | Portal privado del paciente, familiares menores, solicitud de cita, preferencias de avisos y archivos. | `paciente`, `responsable`, `paciente_responsable`, `cita`, `archivo_paciente`, `odontograma_registro` |
+| `PacientesController.cs` | CRUD de pacientes para personal autorizado, tutores, ficha clínica y archivos internos. | `paciente`, `responsable`, `paciente_responsable`, `archivo_paciente` |
+| `PagosController.cs` | Lista tratamientos con saldo, registra/elimina abonos y crea comprobantes PDF. | `tratamiento`, `pago`, `detalle_tratamiento` |
+| `PortalController.cs` | Administración del contenido de la portada, incluyendo imágenes de especialistas y servicios. | `portal_contenido`; `SupabaseStorageService` |
+| `RecordatoriosController.cs` | Consulta la cola de avisos y permite reintentar avisos fallidos. | `recordatorio_cita`; `AppointmentNotificationQueue` |
+| `ServiciosController.cs` | CRUD del catálogo de servicios, precio, duración y estado activo. | `servicio` |
+| `TratamientosController.cs` | Crea planes, agrega/elimina detalles y recalcula totales y estados. | `tratamiento`, `detalle_tratamiento`, `consulta`, `pago` |
+
+### Cómo leer un controlador
+
+En cada controlador normalmente encontrarás este patrón:
+
+1. **Constructor:** recibe `ClinicaDbContext` y servicios necesarios mediante inyección de dependencias.
+2. **GET:** carga datos y muestra una vista.
+3. **POST:** recibe un formulario, valida permisos y datos, guarda cambios y redirige.
+4. **Filtros por rol:** limita el resultado antes de ejecutar `ToListAsync`.
+5. **`SaveChangesAsync`:** confirma los cambios en Supabase.
+6. **`TempData`:** muestra mensajes de éxito o error después de una redirección.
+
+No debe confiarse únicamente en los botones ocultos de la vista. La autorización debe permanecer en el controlador con `[Authorize]` y con filtros de pertenencia al odontólogo o paciente.
+
+## 14. Referencia archivo por archivo: `Models/`
+
+### Modelos de aplicación
+
+| Archivo | Qué representa |
+|---|---|
+| `ClinicaDbContext.cs` | Punto de acceso EF Core a las tablas de Supabase, relaciones, índices y restricciones mapeadas. |
+| `AccountViewModels.cs` | Modelos de formularios de login, registro, OTP, recuperación, portal y solicitud de cita. |
+| `PortalContentViewModels.cs` | Datos que necesita el administrador y la portada pública para mostrar especialistas y servicios. |
+| `TratamientoCreateViewModel.cs` | Campos específicos del formulario de creación de tratamiento y sus detalles. |
+| `ClinicTime.cs` | Conversión centralizada entre UTC de PostgreSQL y la zona horaria de Bolivia. |
+| `ErrorViewModel.cs` | Identificador de solicitud que se muestra en la página de error. |
+
+### Entidades de `Models/Entities/`
+
+Estas clases representan filas de las tablas públicas de Supabase. No son páginas ni controladores; son el contrato entre EF Core y PostgreSQL.
+
+| Archivo | Tabla | Qué guarda |
+|---|---|---|
+| `rol.cs` | `rol` | Roles: paciente, secretaría, odontólogo y administrador. |
+| `usuario.cs` | `usuario` | Cuenta local, correo, username, rol, estado y vínculo `auth_id`. |
+| `especialidad.cs` | `especialidad` | Especialidades profesionales, incluida Odontopediatría. |
+| `empleado.cs` | `empleado` | Datos laborales de personal no odontólogo. |
+| `odontologo.cs` | `odontologo` | Perfil, matrícula, especialidad, teléfono y estado del profesional. |
+| `servicio.cs` | `servicio` | Tratamientos/servicios disponibles, duración, precio y estado. |
+| `odontologo_servicio.cs` | `odontologo_servicio` | Servicios habilitados por odontólogo, precio y duración personalizada. |
+| `horario.cs` | `horario` | Día de la semana, hora inicial/final y estado del horario. |
+| `bloqueo_agenda.cs` | `bloqueo_agenda` | Periodos en los que un profesional o toda la clínica no atiende. |
+| `paciente.cs` | `paciente` | Datos personales, fecha de nacimiento, teléfono, usuario y preferencia WhatsApp. |
+| `responsable.cs` | `responsable` | Padre, madre o tutor legal de un menor. |
+| `paciente_responsable.cs` | `paciente_responsable` | Relación paciente-menor con parentesco, principalidad y consentimiento. |
+| `cita.cs` | `cita` | Paciente, odontólogo, servicio, fecha, duración, origen y estado. |
+| `recordatorio_cita.cs` | `recordatorio_cita` | Cola de correo/WhatsApp, evento, destinatario, intentos y estado de envío. |
+| `historia_clinica.cs` | `historia_clinica` | Historia clínica principal asociada al paciente. |
+| `consulta.cs` | `consulta` | Atención realizada, motivo, observaciones, odontólogo y cita de origen. |
+| `diagnostico.cs` | `diagnostico` | Diagnósticos asociados a una consulta, incluido código CIE. |
+| `odontograma_registro.cs` | `odontograma_registro` | Pieza FDI, dentición, zona, estado, prioridad, color y observación. |
+| `tratamiento.cs` | `tratamiento` | Plan económico y clínico, descuento, total, estado y consulta relacionada. |
+| `detalle_tratamiento.cs` | `detalle_tratamiento` | Cada servicio/pieza/cantidad dentro de un tratamiento. |
+| `pago.cs` | `pago` | Abono, monto, método, fecha, comprobante y usuario que lo registró. |
+| `auditoria.cs` | `auditoria` | Acción realizada, entidad, detalle, usuario y fecha. |
+| `archivo_paciente.cs` | `archivo_paciente` | Nombre, categoría, MIME, tamaño, ruta Storage y usuario que subió el archivo. |
+| `portal_contenido.cs` | `portal_contenido` | Título, descripción, imagen, orden y referencia a especialista o servicio público. |
+
+### Regla práctica para modificar un modelo
+
+Si el cambio es solo visual, no se toca el modelo. Si se agrega o modifica un dato persistente:
+
+1. Cambiar primero el esquema en Supabase mediante SQL.
+2. Actualizar la entidad correspondiente.
+3. Revisar el mapeo y restricciones en `ClinicaDbContext.cs`.
+4. Actualizar el ViewModel si el dato pertenece a un formulario.
+5. Actualizar controlador y vista.
+6. Probar alta, edición, consulta y eliminación según cada rol.
+
+No se debe agregar una propiedad C# esperando que EF Core cree automáticamente la columna en Supabase: el proyecto no aplica migraciones al iniciar.
+
