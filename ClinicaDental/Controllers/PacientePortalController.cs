@@ -111,6 +111,51 @@ public class PacientePortalController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> AppointmentOptions(int patientId, int? dentistId = null)
+    {
+        var userId = await CurrentUserIdAsync();
+        if (userId == null) return Unauthorized();
+
+        var patient = await RelatedPatientsQuery(userId.Value)
+            .Where(p => p.id_paciente == patientId)
+            .Select(p => new { p.fecha_nacimiento })
+            .FirstOrDefaultAsync(HttpContext.RequestAborted);
+        if (patient == null) return Forbid();
+
+        var minor = AppointmentEligibility.IsMinor(patient.fecha_nacimiento, ClinicTime.Now.Date);
+        var dentists = await _context.odontologos.AsNoTracking()
+            .Include(o => o.especialidad_navigation)
+            .Where(o => o.activo)
+            .OrderBy(o => o.apellidos).ThenBy(o => o.nombres)
+            .ToListAsync(HttpContext.RequestAborted);
+        dentists = dentists
+            .Where(o => AppointmentEligibility.IsPediatric(o.especialidad_navigation?.nombre) == minor)
+            .ToList();
+
+        var validDentistId = dentistId is > 0 && dentists.Any(o => o.id_odontologo == dentistId)
+            ? dentistId.Value : (int?)null;
+        var servicesQuery = _context.servicios.AsNoTracking().Where(s => s.activo);
+        if (validDentistId.HasValue)
+        {
+            var assignedServiceIds = await _context.odontologo_servicios.AsNoTracking()
+                .Where(os => os.id_odontologo == validDentistId.Value && os.habilitado)
+                .Select(os => os.id_servicio).ToListAsync(HttpContext.RequestAborted);
+            var hasAssignments = await _context.odontologo_servicios.AsNoTracking()
+                .AnyAsync(os => os.id_odontologo == validDentistId.Value, HttpContext.RequestAborted);
+            if (hasAssignments) servicesQuery = servicesQuery.Where(s => assignedServiceIds.Contains(s.id_servicio));
+        }
+
+        var services = await servicesQuery.OrderBy(s => s.nombre)
+            .Select(s => new { id = s.id_servicio, text = s.nombre })
+            .ToListAsync(HttpContext.RequestAborted);
+        return Json(new
+        {
+            dentists = dentists.Select(o => new { id = o.id_odontologo, text = "Dr(a). " + o.apellidos + ", " + o.nombres }),
+            services
+        });
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestAppointment(PatientAppointmentRequestViewModel model)
     {

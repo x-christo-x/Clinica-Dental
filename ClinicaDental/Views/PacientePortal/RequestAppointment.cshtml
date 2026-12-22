@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Solicitar una cita"; }
 <div class="page-heading"><div><p class="eyebrow">Portal del paciente</p><h1>Solicitar una cita</h1><p class="muted-lead">Elige una opción y un horario preferido. Recepción revisará la solicitud y te confirmará la cita.</p></div><a asp-action="Index" class="btn btn-secondary">← Volver a mi portal</a></div>
 <section class="patient-appointments request-appointment-card portal-request-card">
-    <form asp-action="RequestAppointment" method="post" data-portal-appointment data-url="@Url.Action("HorariosDisponibles", "Citas")">
+    <form asp-action="RequestAppointment" method="post" data-portal-appointment data-url="@Url.Action("HorariosDisponibles", "Citas")" data-options-url="@Url.Action("AppointmentOptions", "PacientePortal")">
         <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
         <div class="form-grid">
             <div class="form-field"><label asp-for="PatientId"></label><select asp-for="PatientId" asp-items="Model.Patients" class="form-select"><option value="0">Selecciona al paciente</option></select><span asp-validation-for="PatientId" class="text-danger"></span></div>
