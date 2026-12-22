@@ -14,10 +14,15 @@ public static class ClinicTime
 
     public static DateTime FromUtc(DateTime value)
     {
-        if (value.Kind == DateTimeKind.Unspecified) return value;
-        if (value.Kind == DateTimeKind.Local) return TimeZoneInfo.ConvertTime(value, Zone);
-        var utc = value;
-        return TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
+        // Supabase `timestamp with time zone` values are UTC. Depending on the
+        // Npgsql mapping and the existing column definition, they can arrive as
+        // Utc or Unspecified. Treating Unspecified as local time was displaying
+        // the raw database value and shifted appointment labels incorrectly.
+        if (value.Kind == DateTimeKind.Unspecified)
+            value = DateTime.SpecifyKind(value, DateTimeKind.Utc);
+        if (value.Kind == DateTimeKind.Local)
+            return TimeZoneInfo.ConvertTime(value, Zone);
+        return TimeZoneInfo.ConvertTimeFromUtc(value, Zone);
     }
 
     private static TimeZoneInfo FindZone()

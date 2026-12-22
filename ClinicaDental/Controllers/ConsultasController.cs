@@ -222,19 +222,24 @@ namespace ClinicaDental.Controllers
 
         private async Task LoadDropdowns(int? citaId = null, int? historiaId = null, int? odontologoId = null)
         {
+        var nowUtc = ClinicTime.ToUtc(ClinicTime.Now);
             var citasSinConsulta = await _context.citas
-                .Include(c => c.paciente_navigation)
-                .Where(c => (c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ") &&
-                    (!_context.consultas.Any(x => x.id_cita == c.id_cita) || c.id_cita == citaId))
-                .OrderByDescending(c => c.fecha_hora_inicio)
-                .Select(c => new
-                {
-                    c.id_cita,
-                    Label = "#" + c.id_cita + " - " + (c.paciente_navigation != null ? c.paciente_navigation.apellidos + " " + c.paciente_navigation.nombres : "") + " (" + c.fecha_hora_inicio.ToString("dd/MM/yyyy HH:mm") + ")"
-                })
-                .ToListAsync();
+            .AsNoTracking()
+            .Include(c => c.paciente_navigation)
+            .Where(c => c.fecha_hora_inicio <= nowUtc &&
+                c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" &&
+                (!_context.consultas.Any(x => x.id_cita == c.id_cita) || c.id_cita == citaId))
+            .OrderByDescending(c => c.fecha_hora_inicio)
+            .ToListAsync();
 
-            ViewBag.Citas = new SelectList(citasSinConsulta, "id_cita", "Label", citaId);
+        var citaOptions = citasSinConsulta.Select(c => new SelectListItem
+        {
+            Value = c.id_cita.ToString(),
+            Text = $"#{c.id_cita} - {c.paciente_navigation?.apellidos} {c.paciente_navigation?.nombres} ({ClinicTime.FromUtc(c.fecha_hora_inicio):dd/MM/yyyy HH:mm})",
+            Selected = c.id_cita == citaId
+        }).ToList();
+
+        ViewBag.Citas = citaOptions;
         }
     }
 }

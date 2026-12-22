@@ -49,6 +49,8 @@ public class PagosController : Controller
             var balance = treatment.total_a_pagar - paid;
             if (balance <= 0) ModelState.AddModelError(nameof(model.id_tratamiento), "El tratamiento ya está pagado por completo.");
             else if (model.monto > balance) ModelState.AddModelError(nameof(model.monto), $"El monto supera el saldo disponible ({balance:N2}).");
+            if (ModelState.IsValid)
+                treatment.estado = TratamientosController.PaymentStatus(treatment.total_a_pagar, paid + model.monto);
         }
         if (!ModelState.IsValid)
         {
@@ -82,6 +84,13 @@ public class PagosController : Controller
     {
         var payment = await _context.pagos.FirstOrDefaultAsync(p => p.id_pago == id);
         if (payment == null) return NotFound();
+        var treatment = await _context.tratamientos.FirstOrDefaultAsync(t => t.id_tratamiento == payment.id_tratamiento);
+        if (treatment != null)
+        {
+            var paidAfter = (await _context.pagos.Where(p => p.id_tratamiento == payment.id_tratamiento)
+                .SumAsync(p => (decimal?)p.monto) ?? 0m) - payment.monto;
+            treatment.estado = TratamientosController.PaymentStatus(treatment.total_a_pagar, paidAfter);
+        }
         _context.pagos.Remove(payment);
         try { await _context.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (DatabaseWriteFeedback.DescribeConstraint(ex) is string message)
@@ -196,16 +205,25 @@ public class PagosController : Controller
             .Select(g => new { Id = g.Key, Paid = g.Sum(p => p.monto) })
             .ToListAsync();
         var paidByTreatment = treatmentTotals.ToDictionary(x => x.Id, x => x.Paid);
-        var balances = treatments.Select(t => new
+        var balanceOptions = treatments
+            .Where(t => t.estado != "ANULADO")
+            .Select(t =>
             {
-                t.id_tratamiento,
-                t.estado,
-                Label = $"#{t.id_tratamiento} · {t.paciente_navigation?.apellidos}, {t.paciente_navigation?.nombres} · {t.cita_navigation?.cita_navigation?.servicio_navigation?.nombre ?? "Atención"} · {ClinicTime.FromUtc(t.cita_navigation?.cita_navigation?.fecha_hora_inicio ?? t.creado_en):dd/MM/yyyy} · saldo {(t.total_a_pagar - (paidByTreatment.TryGetValue(t.id_tratamiento, out var paid) ? paid : 0m)):N2}",
-                Balance = t.total_a_pagar - (paidByTreatment.TryGetValue(t.id_tratamiento, out var totalPaid) ? totalPaid : 0m)
+                var paid = paidByTreatment.TryGetValue(t.id_tratamiento, out var totalPaid) ? totalPaid : 0m;
+                var balance = Math.Max(0m, t.total_a_pagar - paid);
+                var status = TratamientosController.PaymentStatus(t.total_a_pagar, paid);
+                return new SelectListItem
+                {
+                    Value = t.id_tratamiento.ToString(),
+                    Text = $"#{t.id_tratamiento} · {t.paciente_navigation?.apellidos}, {t.paciente_navigation?.nombres} · {t.cita_navigation?.cita_navigation?.servicio_navigation?.nombre ?? "Atención"} · {status} · saldo {balance:N2}",
+                    Disabled = balance <= 0,
+                    Selected = t.id_tratamiento == selectedId
+                };
             })
-            .Where(t => t.Balance > 0 && t.estado != "ANULADO")
+            .OrderBy(x => x.Disabled)
+            .ThenBy(x => x.Text)
             .ToList();
-        ViewBag.Tratamientos = new SelectList(balances, "id_tratamiento", "Label", selectedId);
+        ViewBag.Tratamientos = balanceOptions;
         ViewBag.MetodosPago = new SelectList(Metodos, selectedMethod ?? "EFECTIVO");
     }
 }

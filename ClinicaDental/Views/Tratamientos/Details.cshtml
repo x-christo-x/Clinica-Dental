@@ -5,6 +5,7 @@
     var pagos = ViewBag.Pagos as IEnumerable<pago> ?? Enumerable.Empty<pago>();
     decimal totalPagado = ViewBag.TotalPagado ?? 0m;
     decimal saldo = (decimal?)ViewBag.Saldo ?? Model.total_a_pagar - totalPagado;
+    var statusClass = Model.estado == "COMPLETADO" ? "bg-success" : Model.estado == "EN PROCESO" ? "bg-warning text-dark" : "bg-info text-dark";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -26,7 +27,7 @@
             <div class="card-body">
                 <p class="mb-1"><strong>Paciente:</strong> @(Model.paciente_navigation != null ? $"{Model.paciente_navigation.apellidos}, {Model.paciente_navigation.nombres}" : "-")</p>
                 <p class="mb-1"><strong>Descripción:</strong> @(Model.descripcion ?? "-")</p>
-                <p class="mb-0"><strong>Estado:</strong> <span class="badge bg-info text-dark">@Model.estado</span></p>
+                <p class="mb-0"><strong>Estado de pago:</strong> <span class="badge @statusClass">@Model.estado</span></p>
             </div>
         </div>
     </div>

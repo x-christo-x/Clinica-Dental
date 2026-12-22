@@ -14,10 +14,27 @@ public class TratamientosController : Controller
     public async Task<IActionResult> Index()
     {
         var items = await _context.tratamientos
+            .AsNoTracking()
             .Include(t => t.paciente_navigation)
             .OrderByDescending(t => t.creado_en)
             .ToListAsync();
+        var paidByTreatment = await _context.pagos.AsNoTracking()
+            .GroupBy(p => p.id_tratamiento)
+            .Select(g => new { Id = g.Key, Total = g.Sum(p => p.monto) })
+            .ToDictionaryAsync(x => x.Id, x => x.Total);
+        foreach (var item in items)
+        {
+            if (item.estado != "ANULADO")
+                item.estado = PaymentStatus(item.total_a_pagar, paidByTreatment.GetValueOrDefault(item.id_tratamiento));
+        }
+        ViewBag.PaidByTreatment = paidByTreatment;
         return View(items);
+    }
+
+    internal static string PaymentStatus(decimal total, decimal paid)
+    {
+        if (total <= 0 || paid >= total) return "COMPLETADO";
+        return paid > 0 ? "EN PROCESO" : "PENDIENTE";
     }
 
     public async Task<IActionResult> Create(int? consultaId)
@@ -104,6 +121,12 @@ public class TratamientosController : Controller
         ViewBag.Pagos = await _context.pagos.Where(p => p.id_tratamiento == id)
             .OrderByDescending(p => p.fecha_pago).ToListAsync();
         ViewBag.TotalPagado = await _context.pagos.Where(p => p.id_tratamiento == id).SumAsync(p => (decimal?)p.monto) ?? 0m;
+        var expectedStatus = PaymentStatus(treatment.total_a_pagar, (decimal)ViewBag.TotalPagado);
+        if (treatment.estado != "ANULADO" && treatment.estado != expectedStatus)
+        {
+            treatment.estado = expectedStatus;
+            await _context.SaveChangesAsync();
+        }
         ViewBag.Saldo = treatment.total_a_pagar - (decimal)ViewBag.TotalPagado;
         ViewBag.Servicios = new SelectList(await _context.servicios.Where(s => s.activo).OrderBy(s => s.nombre).ToListAsync(), "id_servicio", "nombre");
         return View(treatment);
@@ -186,14 +209,22 @@ public class TratamientosController : Controller
 
     private async Task LoadCreateOptions(int? consultaId, int? servicioId, string? selectedTooth = null)
     {
+        var nowUtc = ClinicTime.ToUtc(ClinicTime.Now);
         var consultas = await _context.consultas
+            .AsNoTracking()
             .Include(c => c.cita_navigation).ThenInclude(c => c!.paciente_navigation)
-            .Where(c => !_context.tratamientos.Any(t => t.id_consulta == c.id_consulta) || c.id_consulta == consultaId)
+            .Where(c => c.fecha_atencion <= nowUtc &&
+                (!_context.tratamientos.Any(t => t.id_consulta == c.id_consulta) || c.id_consulta == consultaId))
             .OrderByDescending(c => c.fecha_atencion)
-            .Select(c => new { c.id_consulta, Label = "Consulta #" + c.id_consulta + " | " + (c.cita_navigation!.paciente_navigation!.apellidos + ", " + c.cita_navigation.paciente_navigation.nombres) + " | " + c.fecha_atencion.ToString("dd/MM/yyyy") })
             .ToListAsync();
         var services = await _context.servicios.Where(s => s.activo).OrderBy(s => s.nombre).ToListAsync();
-        ViewBag.Consultas = new SelectList(consultas, "id_consulta", "Label", consultaId);
+        var consultaOptions = consultas.Select(c => new SelectListItem
+        {
+            Value = c.id_consulta.ToString(),
+            Text = $"Consulta #{c.id_consulta} | {c.cita_navigation?.paciente_navigation?.apellidos}, {c.cita_navigation?.paciente_navigation?.nombres} | {ClinicTime.FromUtc(c.fecha_atencion):dd/MM/yyyy HH:mm}",
+            Selected = c.id_consulta == consultaId
+        }).ToList();
+        ViewBag.Consultas = consultaOptions;
         ViewBag.Servicios = new SelectList(services, "id_servicio", "nombre", servicioId);
         var teeth = new List<SelectListItem>();
         if (consultaId.HasValue)

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Globalization;
+using System.Security.Claims;
 
 namespace ClinicaDental.Controllers;
 
@@ -31,6 +32,8 @@ public class CitasController : Controller
 
     public async Task<IActionResult> Index(string? estado, DateTime? fecha, int? mes, int? anio)
     {
+        var scope = await GetDentistScopeAsync();
+        if (scope.Restricted && !scope.DentistId.HasValue) return Forbid();
         var today = ClinicTime.Now.Date;
         var month = mes is >= 1 and <= 12 && anio is >= 1900 and <= 9998
             ? new DateTime(anio.Value, mes.Value, 1) : new DateTime(today.Year, today.Month, 1);
@@ -39,11 +42,13 @@ public class CitasController : Controller
             month = new DateTime(selectedDate.Year, selectedDate.Month, 1);
         var utcStart = ClinicTime.ToUtc(month);
         var utcEnd = ClinicTime.ToUtc(month.AddMonths(1));
-        var appointments = await _context.citas
+        var appointmentsQuery = _context.citas
             .Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation)
             .Where(c => c.fecha_hora_inicio >= utcStart && c.fecha_hora_inicio < utcEnd &&
                 (estado != null || (c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ")))
-            .OrderBy(c => c.fecha_hora_inicio).ToListAsync();
+            .AsQueryable();
+        if (scope.Restricted) appointmentsQuery = appointmentsQuery.Where(c => c.id_odontologo == scope.DentistId!.Value);
+        var appointments = await appointmentsQuery.OrderBy(c => c.fecha_hora_inicio).ToListAsync();
         var localByDay = appointments.GroupBy(c => ClinicTime.FromUtc(c.fecha_hora_inicio).Date)
             .ToDictionary(g => g.Key, g => g.ToList());
         var firstDay = month.AddDays(-(((int)month.DayOfWeek + 6) % 7));
@@ -68,8 +73,10 @@ public class CitasController : Controller
 
     public async Task<IActionResult> Create()
     {
+        var scope = await GetDentistScopeAsync();
+        if (scope.Restricted && !scope.DentistId.HasValue) return Forbid();
         var start = ClinicTime.Now.AddHours(1);
-        var model = new cita { fecha_hora_inicio = start, fecha_hora_fin = start.AddMinutes(30), origen = "RECEPCION", estado = "PENDIENTE" };
+        var model = new cita { fecha_hora_inicio = start, fecha_hora_fin = start.AddMinutes(30), origen = "RECEPCION", estado = "PENDIENTE", id_odontologo = scope.DentistId ?? 0 };
         await LoadOptions(model);
         return View(model);
     }
@@ -77,6 +84,8 @@ public class CitasController : Controller
     [HttpGet]
     public async Task<IActionResult> HorariosDisponibles(int odontologoId, int servicioId, string fecha, int? citaId, int? pacienteId)
     {
+        var scope = await GetDentistScopeAsync();
+        if (scope.Restricted && (!scope.DentistId.HasValue || odontologoId != scope.DentistId.Value)) return Json(Array.Empty<string>());
         if (!DateTime.TryParseExact(fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
             || odontologoId <= 0 || servicioId <= 0) return Json(Array.Empty<string>());
         if (pacienteId is > 0)
@@ -129,6 +138,8 @@ public class CitasController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(cita model)
     {
+        var scope = await GetDentistScopeAsync();
+        if (scope.Restricted && (!scope.DentistId.HasValue || model.id_odontologo != scope.DentistId.Value)) return Forbid();
         model.fecha_hora_inicio = ClinicTime.ToUtc(model.fecha_hora_inicio);
         model.fecha_hora_fin = ClinicTime.ToUtc(model.fecha_hora_fin);
         model.origen = "RECEPCION";
@@ -155,7 +166,10 @@ public class CitasController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
-        var item = await _context.citas.Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation).FirstOrDefaultAsync(c => c.id_cita == id);
+        var scope = await GetDentistScopeAsync();
+        var itemQuery = _context.citas.Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation).Where(c => c.id_cita == id);
+        if (scope.Restricted) itemQuery = itemQuery.Where(c => c.id_odontologo == scope.DentistId);
+        var item = await itemQuery.FirstOrDefaultAsync();
         if (item == null) return NotFound();
         ViewBag.Consulta = await _context.consultas.FirstOrDefaultAsync(c => c.id_cita == id);
         return View(item);
@@ -163,7 +177,10 @@ public class CitasController : Controller
 
     public async Task<IActionResult> Edit(int id)
     {
-        var item = await _context.citas.FindAsync(id);
+        var scope = await GetDentistScopeAsync();
+        var itemQuery = _context.citas.Where(c => c.id_cita == id);
+        if (scope.Restricted) itemQuery = itemQuery.Where(c => c.id_odontologo == scope.DentistId);
+        var item = await itemQuery.FirstOrDefaultAsync();
         if (item == null) return NotFound();
         await LoadOptions(item);
         return View(item);
@@ -173,8 +190,13 @@ public class CitasController : Controller
     public async Task<IActionResult> Edit(int id, cita model)
     {
         if (id != model.id_cita) return BadRequest();
-        var current = await _context.citas.FirstOrDefaultAsync(c => c.id_cita == id);
+        var scope = await GetDentistScopeAsync();
+        if (scope.Restricted && !scope.DentistId.HasValue) return Forbid();
+        var currentQuery = _context.citas.Where(c => c.id_cita == id);
+        if (scope.Restricted) currentQuery = currentQuery.Where(c => c.id_odontologo == scope.DentistId);
+        var current = await currentQuery.FirstOrDefaultAsync();
         if (current == null) return NotFound();
+        if (scope.Restricted && model.id_odontologo != scope.DentistId!.Value) return Forbid();
         model.fecha_hora_inicio = ClinicTime.ToUtc(model.fecha_hora_inicio);
         model.fecha_hora_fin = ClinicTime.ToUtc(model.fecha_hora_fin);
         if (await _context.consultas.AnyAsync(c => c.id_cita == id) &&
@@ -221,7 +243,10 @@ public class CitasController : Controller
     public async Task<IActionResult> CambiarEstado(int id, string nuevoEstado)
     {
         if (!EstadosValidos.Contains(nuevoEstado)) return BadRequest();
-        var item = await _context.citas.FindAsync(id);
+        var scope = await GetDentistScopeAsync();
+        var itemQuery = _context.citas.Where(c => c.id_cita == id);
+        if (scope.Restricted) itemQuery = itemQuery.Where(c => c.id_odontologo == scope.DentistId);
+        var item = await itemQuery.FirstOrDefaultAsync();
         if (item == null) return NotFound();
         if (!CanTransition(item.estado, nuevoEstado))
         {
@@ -257,14 +282,20 @@ public class CitasController : Controller
 
     public async Task<IActionResult> Delete(int id)
     {
-        var item = await _context.citas.Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation).FirstOrDefaultAsync(c => c.id_cita == id);
+        var scope = await GetDentistScopeAsync();
+        var itemQuery = _context.citas.Include(c => c.paciente_navigation).Include(c => c.odontologo_navigation).Include(c => c.servicio_navigation).Where(c => c.id_cita == id);
+        if (scope.Restricted) itemQuery = itemQuery.Where(c => c.id_odontologo == scope.DentistId);
+        var item = await itemQuery.FirstOrDefaultAsync();
         return item == null ? NotFound() : View(item);
     }
 
     [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var item = await _context.citas.FindAsync(id);
+        var scope = await GetDentistScopeAsync();
+        var itemQuery = _context.citas.Where(c => c.id_cita == id);
+        if (scope.Restricted) itemQuery = itemQuery.Where(c => c.id_odontologo == scope.DentistId);
+        var item = await itemQuery.FirstOrDefaultAsync();
         if (item == null) return NotFound();
         if (await _context.consultas.AnyAsync(c => c.id_cita == id))
         {
@@ -314,10 +345,13 @@ public class CitasController : Controller
 
     private async Task LoadOptions(cita model)
     {
+        var scope = await GetDentistScopeAsync();
         var patients = await _context.pacientes.OrderBy(p => p.apellidos).ThenBy(p => p.nombres)
             .Select(p => new { p.id_paciente, Label = p.apellidos + ", " + p.nombres + " | " + p.documento }).ToListAsync();
         ViewBag.Pacientes = new SelectList(patients, "id_paciente", "Label", model.id_paciente);
-        var dentists = await _context.odontologos.Where(o => o.activo).OrderBy(o => o.apellidos).Select(o => new { o.id_odontologo, Label = "Dr(a). " + o.apellidos + ", " + o.nombres }).ToListAsync();
+        var dentistsQuery = _context.odontologos.Where(o => o.activo);
+        if (scope.Restricted) dentistsQuery = dentistsQuery.Where(o => o.id_odontologo == scope.DentistId);
+        var dentists = await dentistsQuery.OrderBy(o => o.apellidos).Select(o => new { o.id_odontologo, Label = "Dr(a). " + o.apellidos + ", " + o.nombres }).ToListAsync();
         ViewBag.Odontologos = new SelectList(dentists, "id_odontologo", "Label", model.id_odontologo);
         ViewBag.Servicios = new SelectList(await _context.servicios.Where(s => s.activo).OrderBy(s => s.nombre).ToListAsync(), "id_servicio", "nombre", model.id_servicio);
         ViewBag.Estados = new SelectList(EstadosValidos, model.estado);
@@ -328,4 +362,16 @@ public class CitasController : Controller
 
     private static bool CanTransition(string actual, string nuevo) =>
         actual == nuevo || (Transiciones.TryGetValue(actual, out var siguientes) && siguientes.Contains(nuevo));
+
+    private async Task<(bool Restricted, int? DentistId)> GetDentistScopeAsync()
+    {
+        if (!User.IsInRole("Odontologo") || User.IsInRole("Administrador")) return (false, null);
+        var authIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(authIdValue, out var authId)) return (true, null);
+        var dentistId = await _context.odontologos.AsNoTracking()
+            .Where(o => o.id_usuario != null && o.usuario_navigation != null && o.usuario_navigation.auth_id == authId && o.activo)
+            .Select(o => (int?)o.id_odontologo)
+            .FirstOrDefaultAsync();
+        return (true, dentistId);
+    }
 }

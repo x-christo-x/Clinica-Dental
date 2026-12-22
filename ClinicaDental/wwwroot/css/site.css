@@ -32,6 +32,8 @@ main {
 :root { --ink:#183b48; --muted:#5e747c; --teal:#087f8c; --teal-dark:#076b76; --mint:#e6f6f3; --aqua:#d9f0ef; --coral:#f39c79; --line:#dbe8e8; --paper:#fff; }
 * { scroll-behavior:auto; }
 body { color:var(--ink); }
+body:not(.landing-body) > .app-shell { min-width:0; }
+body:not(.landing-body) > .footer { margin-top:1.5rem; }
 button, a, input, select { touch-action:manipulation; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid #e58b59; outline-offset:3px; }
 .tooth-mark { font-size:1.35em; line-height:1; vertical-align:-.08em; }

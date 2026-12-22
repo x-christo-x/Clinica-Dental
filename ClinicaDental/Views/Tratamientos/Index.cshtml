@@ -1,6 +1,7 @@
 @model IEnumerable<tratamiento>
 @{
     ViewData["Title"] = "Tratamientos";
+    var paidByTreatment = ViewBag.PaidByTreatment as IReadOnlyDictionary<int, decimal> ?? new Dictionary<int, decimal>();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -12,7 +13,7 @@
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
-                <tr><th>#</th><th>Paciente</th><th>Descripción</th><th>Subtotal</th><th>Desc.</th><th>Total a Pagar</th><th>Estado</th><th class="text-end">Acciones</th></tr>
+                <tr><th>#</th><th>Paciente</th><th>Descripción</th><th>Subtotal</th><th>Desc.</th><th>Total</th><th>Pagado</th><th>Saldo</th><th>Estado</th><th class="text-end">Acciones</th></tr>
             </thead>
             <tbody>
                 @foreach (var item in Model)
@@ -24,7 +25,12 @@
                         <td>$@item.subtotal.ToString("N2")</td>
                         <td>$@item.descuento.ToString("N2")</td>
                         <td class="fw-bold">$@item.total_a_pagar.ToString("N2")</td>
-                        <td><span class="badge bg-info text-dark">@item.estado</span></td>
+                        @{ var paid = paidByTreatment.TryGetValue(item.id_tratamiento, out var amount) ? amount : 0m;
+                           var balance = Math.Max(0m, item.total_a_pagar - paid);
+                           var badgeClass = item.estado == "COMPLETADO" ? "bg-success" : item.estado == "EN PROCESO" ? "bg-warning text-dark" : "bg-info text-dark"; }
+                        <td class="text-success fw-semibold">$@paid.ToString("N2")</td>
+                        <td class="@(balance > 0 ? "text-danger fw-semibold" : "text-success fw-semibold")">$@balance.ToString("N2")</td>
+                        <td><span class="badge @badgeClass">@item.estado</span></td>
                         <td class="text-end">
                             <a asp-action="Details" asp-route-id="@item.id_tratamiento" class="btn btn-sm btn-outline-primary">Detalle / Cobros</a>
                         </td>
@@ -32,7 +38,7 @@
                 }
                 @if (!Model.Any())
                 {
-                    <tr><td colspan="8" class="text-center text-muted py-4">No hay tratamientos registrados.</td></tr>
+                    <tr><td colspan="10" class="text-center text-muted py-4">No hay tratamientos registrados.</td></tr>
                 }
             </tbody>
         </table>
