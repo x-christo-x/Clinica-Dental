@@ -25,7 +25,8 @@ public class HomeController : Controller
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         if (User.IsInRole("Paciente")) return RedirectToAction("Index", "PacientePortal");
-        if (User.Identity?.IsAuthenticated == true) return RedirectToAction(nameof(Dashboard));
+        if (User.IsInRole("Administrador")) return RedirectToAction(nameof(Dashboard));
+        if (User.IsInRole("Odontologo") || User.IsInRole("Secretaria")) return RedirectToAction("Index", "Citas");
         var model = new PortalHomeViewModel();
         try
         {
@@ -68,6 +69,7 @@ public class HomeController : Controller
         return View(model);
     }
 
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Dashboard()
     {
         var upcoming = new List<cita>();

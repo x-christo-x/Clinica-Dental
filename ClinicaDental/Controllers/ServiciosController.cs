@@ -3,9 +3,11 @@ using ClinicaDental.Models.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClinicaDental.Controllers
 {
+    [Authorize(Roles = "Administrador")]
     public class ServiciosController : Controller
     {
         private static readonly string[] AreasValidas = { "General", "Infantil" };

@@ -1,6 +1,7 @@
 using ClinicaDental.Models;
 using ClinicaDental.Models.Entities;
 using ClinicaDental.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +72,7 @@ public class CitasController : Controller
         });
     }
 
+    [Authorize(Roles = "Secretaria,Administrador")]
     public async Task<IActionResult> Create()
     {
         var scope = await GetDentistScopeAsync();
@@ -136,6 +138,7 @@ public class CitasController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = "Secretaria,Administrador")]
     public async Task<IActionResult> Create(cita model)
     {
         var scope = await GetDentistScopeAsync();
@@ -175,6 +178,7 @@ public class CitasController : Controller
         return View(item);
     }
 
+    [Authorize(Roles = "Secretaria,Administrador")]
     public async Task<IActionResult> Edit(int id)
     {
         var scope = await GetDentistScopeAsync();
@@ -187,6 +191,7 @@ public class CitasController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = "Secretaria,Administrador")]
     public async Task<IActionResult> Edit(int id, cita model)
     {
         if (id != model.id_cita) return BadRequest();
@@ -240,6 +245,7 @@ public class CitasController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = "Secretaria,Administrador")]
     public async Task<IActionResult> CambiarEstado(int id, string nuevoEstado)
     {
         if (!EstadosValidos.Contains(nuevoEstado)) return BadRequest();
@@ -280,6 +286,7 @@ public class CitasController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [Authorize(Roles = "Secretaria,Administrador")]
     public async Task<IActionResult> Delete(int id)
     {
         var scope = await GetDentistScopeAsync();
@@ -290,6 +297,7 @@ public class CitasController : Controller
     }
 
     [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+    [Authorize(Roles = "Secretaria,Administrador")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var scope = await GetDentistScopeAsync();

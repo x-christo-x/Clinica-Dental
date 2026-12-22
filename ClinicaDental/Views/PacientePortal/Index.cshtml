@@ -1,14 +1,18 @@
 @model ClinicaDental.Models.PatientPortalViewModel
-@{ ViewData["Title"] = "Mi familia y mis citas"; }
+@{
+    ViewData["Title"] = "Mi familia y mis citas";
+    var whatsappUrl = "https://wa.me/59168774438?text=" + Uri.EscapeDataString("Hola, necesito ayuda con mi cita en Más Sonrisa.");
+}
 
-<div class="page-heading">
+<main class="portal-page">
+<div class="page-heading portal-page-heading">
     <div class="patient-welcome"><img class="brand-tooth-crop" src="/images/logo-dental.jpg" alt="" /><div><p class="eyebrow">Portal del paciente</p><h1>Mi familia y mis citas</h1><p>Solicita citas, revisa el odontograma y consulta documentos clínicos.</p></div></div>
-    <div class="d-flex flex-wrap gap-2"><a asp-action="RequestAppointment" class="button button-primary">＋ Solicitar cita</a><a asp-action="AddDependent" class="button button-outline">Agregar menor</a></div>
+    <div class="d-flex flex-wrap gap-2 portal-actions"><a asp-action="RequestAppointment" class="button button-primary">＋ Solicitar cita</a><a asp-action="AddDependent" class="button button-outline">Agregar menor</a><a class="button button-outline button-whatsapp" href="@whatsappUrl" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> Contactar por WhatsApp</a></div>
 </div>
 
 @if (!Model.Patients.Any())
 {
-    <div class="patient-appointments"><div class="empty-day"><h3>Aún no hay pacientes vinculados</h3><p>Si acabas de registrarte, confirma tu correo y vuelve a entrar. También puedes solicitar ayuda a recepción.</p></div></div>
+    <div class="portal-card portal-empty-state"><span class="portal-empty-icon" aria-hidden="true"><i class="bi bi-calendar2-plus"></i></span><h2>Aún no hay pacientes vinculados</h2><p>Si acabas de registrarte, confirma tu correo y vuelve a entrar. También puedes solicitar ayuda a recepción.</p><a asp-action="RequestAppointment" class="button button-primary">Solicitar cita</a></div>
 }
 else
 {
@@ -16,11 +20,17 @@ else
     @foreach (var profile in Model.Patients)
     {
         var patient = profile.Patient;
-        <section class="patient-appointments portal-person">
-            <header class="portal-person-heading"><div><p class="eyebrow">@(profile.IsMinor ? "Paciente menor de edad" : "Paciente")</p><h2>@patient.nombres @patient.apellidos</h2><p>@profile.Age años · Documento: @patient.documento</p></div><img class="portal-avatar" src="/images/logo-dental.jpg" alt="" loading="lazy" /></header>
+        var firstName = (patient.nombres ?? string.Empty).Trim();
+        var lastName = (patient.apellidos ?? string.Empty).Trim();
+        var initials = string.Concat(firstName.FirstOrDefault(), lastName.FirstOrDefault()).ToUpperInvariant();
+        var document = patient.documento ?? string.Empty;
+        var maskedDocument = document.Length > 4 ? new string('•', document.Length - 4) + document[^4..] : document;
+        <section class="portal-card patient-appointments portal-person">
+            <header class="portal-person-heading portal-patient-header"><div class="portal-avatar-initials" aria-hidden="true">@(string.IsNullOrWhiteSpace(initials) ? "MS" : initials)</div><div class="portal-patient-identity"><p class="eyebrow">@(profile.IsMinor ? "Paciente menor de edad" : "Paciente")</p><h2>@patient.nombres @patient.apellidos</h2><p>@profile.Age años · Documento: <strong>@maskedDocument</strong></p></div></header>
+            <div class="portal-columns"><div class="portal-main-column">
             @if (profile.IsMinor)
             {
-                <div class="portal-guardians">
+                <div class="portal-guardians portal-guardians-section">
                     <h3>Padre, madre o tutor</h3>
                     @if (!profile.Guardians.Any())
                     {
@@ -36,13 +46,13 @@ else
                 </div>
             }
 
-            <div class="portal-subsection">
+            <div class="portal-subsection portal-section-card portal-appointments-section">
                 <div class="subsection-title"><h3>Próximas citas</h3><span class="day-total">@profile.Appointments.Count</span></div>
                 <p class="portal-hint">Las solicitudes nuevas aparecen como pendientes hasta que recepción las confirme.</p>
-                <a asp-action="RequestAppointment" asp-route-patientId="@patient.id_paciente" class="btn btn-outline-primary btn-sm mb-3">Solicitar cita para @patient.nombres</a>
+                <a asp-action="RequestAppointment" asp-route-patientId="@patient.id_paciente" class="button button-outline button-small mb-3">Solicitar cita para @patient.nombres</a>
                 @if (!profile.Appointments.Any())
                 {
-                    <p class="text-muted mb-0">No hay citas próximas registradas para este paciente.</p>
+                    <div class="portal-empty-inline"><span aria-hidden="true"><i class="bi bi-calendar2-x"></i></span><p>No hay citas próximas registradas para este paciente.</p><a asp-action="RequestAppointment" asp-route-patientId="@patient.id_paciente" class="button button-primary button-small">Solicitar cita</a></div>
                 }
                 else
                 {
@@ -55,7 +65,7 @@ else
                 }
             </div>
 
-            <div class="portal-subsection">
+            <div class="portal-subsection portal-section-card portal-notifications-section">
                 <div class="subsection-title"><h3>Avisos de citas</h3></div>
                 <p class="portal-hint">Recibe la confirmación, cancelación y el recordatorio del día. Para WhatsApp necesitas autorizar los mensajes.</p>
                 <form asp-action="UpdateNotifications" method="post" class="portal-content-form">
@@ -67,17 +77,17 @@ else
                         <input type="checkbox" name="whatsapp" value="true" checked="@patient.notificaciones_whatsapp" />
                         Autorizo avisos por WhatsApp
                     </label>
-                    <button class="button button-primary" type="submit">Guardar preferencias</button>
+                    <button class="button button-secondary" type="submit">Guardar preferencias</button>
                 </form>
             </div>
 
-            <div class="portal-subsection">
+            <div class="portal-subsection portal-section-card portal-odontogram-section">
                 <div class="subsection-title"><h3>Odontograma</h3></div>
                 <p class="portal-hint">Información clínica registrada por tu odontólogo. Solo el personal clínico puede modificarla.</p>
                 <div class="patient-odontogram-legend"><span><i class="odontogram-dot healthy"></i>En buen estado</span><span><i class="odontogram-dot planned"></i>Tratamiento programado</span><span><i class="odontogram-dot urgent"></i>Atención prioritaria</span></div>
                 @if (!profile.Odontogram.Any())
                 {
-                    <div class="patient-chart-empty">Tu odontograma aparecerá aquí después de que el odontólogo registre la evaluación.</div>
+                    <div class="odontogram-placeholder" role="img" aria-label="Odontograma pendiente de evaluación"><div class="odontogram-placeholder-teeth">@foreach (var tooth in new[] { "18", "17", "16", "15", "14", "13", "12", "11", "21", "22", "23", "24", "25", "26", "27", "28", "48", "47", "46", "45", "44", "43", "42", "41", "31", "32", "33", "34", "35", "36", "37", "38" }) { <span>@tooth</span> }</div><p>Aparecerá después de tu primera evaluación</p></div>
                 }
                 else
                 {
@@ -96,9 +106,9 @@ else
                 }
             </div>
 
-            <div class="portal-subsection">
+            <div class="portal-subsection portal-section-card portal-documents-section">
                 <div class="subsection-title"><h3>Radiografías y documentos</h3></div>
-                <form asp-action="UploadFile" method="post" enctype="multipart/form-data" class="file-upload-form"><input type="hidden" name="patientId" value="@patient.id_paciente" /><div class="portal-file-upload"><div><label class="form-label" for="file-@patient.id_paciente">Seleccionar archivo</label><input id="file-@patient.id_paciente" name="file" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf,.dcm" required /></div><div><label class="form-label" for="category-@patient.id_paciente">Tipo</label><select id="category-@patient.id_paciente" name="categoria" class="form-select"><option>Radiografía</option><option>Odontograma externo</option><option>Otro antecedente</option></select></div><button type="submit" class="button button-outline">Subir documento</button></div><small class="form-text">JPG, PNG, WEBP, PDF o DICOM; máximo 10 MB. Solo tu familia y el personal autorizado podrán abrirlo.</small></form>
+                <form asp-action="UploadFile" method="post" enctype="multipart/form-data" class="file-upload-form"><input type="hidden" name="patientId" value="@patient.id_paciente" /><div class="portal-dropzone"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i><strong>Arrastra un archivo aquí</strong><span>o selecciónalo desde tu dispositivo</span><label class="button button-outline button-small" for="file-@patient.id_paciente">Seleccionar archivo</label><input id="file-@patient.id_paciente" name="file" type="file" class="portal-file-input" accept=".jpg,.jpeg,.png,.webp,.pdf,.dcm" required /></div><div class="portal-file-meta"><div><label class="form-label" for="category-@patient.id_paciente">Tipo</label><select id="category-@patient.id_paciente" name="categoria" class="form-select"><option>Radiografía</option><option>Odontograma externo</option><option>Otro antecedente</option></select></div><button type="submit" class="button button-secondary">Subir documento</button></div><small class="form-text">JPG, PNG, WEBP, PDF o DICOM; máximo 10 MB. Solo tu familia y el personal autorizado podrán abrirlo.</small></form>
                 @if (!profile.Files.Any())
                 {
                     <p class="text-muted mt-3 mb-0">Aún no has cargado documentos clínicos.</p>
@@ -119,7 +129,13 @@ else
                     </div>
                 }
             </div>
+            </div></div>
         </section>
     }
     </div>
+}
+</main>
+
+@section Scripts {
+    <script src="~/js/portal-files.js" asp-append-version="true"></script>
 }

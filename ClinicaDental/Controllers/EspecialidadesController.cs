@@ -2,9 +2,11 @@ using ClinicaDental.Models;
 using ClinicaDental.Models.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClinicaDental.Controllers
 {
+    [Authorize(Roles = "Administrador")]
     public class EspecialidadesController : Controller
     {
         private readonly ClinicaDbContext _context;

@@ -2,24 +2,29 @@
 @{
     ViewData["Title"] = "Detalle de Cita";
     var consulta = ViewBag.Consulta as consulta;
+    var canManage = User.IsInRole("Administrador") || User.IsInRole("Secretaria");
+    var canClinical = User.IsInRole("Administrador") || User.IsInRole("Odontologo");
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="fw-bold mb-0">Cita #@Model.id_cita</h2>
     <div class="d-flex gap-2">
-        @if (consulta == null)
+        @if (canClinical && consulta == null)
         {
             <a asp-controller="Consultas" asp-action="Create" asp-route-citaId="@Model.id_cita" class="btn btn-success">
                 <i class="bi bi-clipboard2-plus me-1"></i>Atender / Registrar Consulta
             </a>
         }
-        else
+        else if (canClinical)
         {
             <a asp-controller="Consultas" asp-action="Details" asp-route-id="@consulta.id_consulta" class="btn btn-info text-white">
                 Ver Consulta #@consulta.id_consulta
             </a>
         }
-        <a asp-action="Edit" asp-route-id="@Model.id_cita" class="btn btn-outline-primary">Editar</a>
+        @if (canManage)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.id_cita" class="btn btn-outline-primary">Editar</a>
+        }
         <a asp-action="Index" class="btn btn-secondary">Volver</a>
     </div>
 </div>
@@ -50,13 +55,21 @@
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white fw-semibold">Cambio Rápido de Estado</div>
             <div class="card-body d-flex flex-wrap gap-2">
-                @foreach (var est in ClinicaDental.Controllers.CitasController.EstadosSiguientes(Model.estado))
+                @if (canManage)
                 {
-                    <form asp-action="CambiarEstado" method="post">
-                        <input type="hidden" name="id" value="@Model.id_cita" />
-                        <input type="hidden" name="nuevoEstado" value="@est" />
-                        <button type="submit" class="btn btn-sm @(Model.estado == est ? "btn-primary" : "btn-outline-secondary")">@est</button>
-                    </form>
+                    @foreach (var est in ClinicaDental.Controllers.CitasController.EstadosSiguientes(Model.estado))
+                    {
+                        <form asp-action="CambiarEstado" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.id_cita" />
+                            <input type="hidden" name="nuevoEstado" value="@est" />
+                            <button type="submit" class="btn btn-sm @(Model.estado == est ? "btn-primary" : "btn-outline-secondary")">@est</button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <span class="text-muted">Solo recepción puede confirmar o cambiar el estado de la cita.</span>
                 }
             </div>
         </div>

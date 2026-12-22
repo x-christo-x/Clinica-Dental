@@ -8,9 +8,11 @@ using ClinicaDental.Services;
 using System.Security.Claims;
 using System.Globalization;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClinicaDental.Controllers;
 
+[Authorize(Roles = "Secretaria,Administrador")]
 public class PagosController : Controller
 {
     private static readonly string[] Metodos = { "EFECTIVO", "QR", "TRANSFERENCIA", "TARJETA" };
@@ -118,43 +120,61 @@ public class PagosController : Controller
         var receiptNumber = string.IsNullOrWhiteSpace(payment.nro_comprobante)
             ? $"REC-{payment.fecha_pago:yyyyMMdd}-{payment.id_pago:D6}"
             : payment.nro_comprobante;
-        var lines = new[]
-        {
-            "CLINICA DENTAL",
-            "RECIBO DE PAGO",
-            $"Comprobante: {receiptNumber}",
-            $"Fecha: {ClinicTime.FromUtc(payment.fecha_pago):dd/MM/yyyy HH:mm}",
-            $"Paciente: {patient?.nombres} {patient?.apellidos}",
-            $"Tratamiento: #{payment.id_tratamiento} - {treatment?.descripcion ?? appointment?.servicio_navigation?.nombre ?? "Atencion odontologica"}",
-            $"Cita relacionada: {(appointment == null ? "No disponible" : ClinicTime.FromUtc(appointment.fecha_hora_inicio).ToString("dd/MM/yyyy HH:mm"))}",
-            $"Metodo de pago: {payment.metodo_pago}",
-            $"Monto recibido: $ {payment.monto.ToString("N2", CultureInfo.InvariantCulture)}",
-            $"Observacion: {payment.observacion ?? "-"}",
-            "",
-            "Este documento es un recibo interno de pago y no sustituye una factura fiscal."
-        };
-        var pdf = BuildReceiptPdf(lines);
+        var pdf = BuildReceiptPdf(new ReceiptPdfData(
+            receiptNumber,
+            ClinicTime.FromUtc(payment.fecha_pago),
+            $"{patient?.nombres} {patient?.apellidos}".Trim(),
+            payment.id_tratamiento,
+            treatment?.descripcion ?? appointment?.servicio_navigation?.nombre ?? "Atencion odontologica",
+            appointment == null ? "No disponible" : ClinicTime.FromUtc(appointment.fecha_hora_inicio).ToString("dd/MM/yyyy HH:mm"),
+            payment.metodo_pago,
+            payment.monto,
+            payment.observacion));
         return File(pdf, "application/pdf", $"comprobante-{receiptNumber}.pdf");
     }
 
-    private static byte[] BuildReceiptPdf(IEnumerable<string> lines)
+    private sealed record ReceiptPdfData(string ReceiptNumber, DateTime Date, string Patient, int TreatmentId,
+        string Treatment, string Appointment, string Method, decimal Amount, string? Observation);
+
+    private static byte[] BuildReceiptPdf(ReceiptPdfData data)
     {
-        var content = new StringBuilder("BT\n/F1 12 Tf\n50 740 Td\n");
-        var first = true;
-        foreach (var line in lines)
-        {
-            if (!first) content.Append("0 -28 Td\n");
-            first = false;
-            content.Append('(').Append(EscapePdfText(StripDiacritics(line))).Append(") Tj\n");
-        }
-        content.Append("ET\n");
+        var content = new StringBuilder();
+        content.Append("q\n0.04 0.50 0.55 rg\n0 716 612 76 re f\nQ\n");
+        PdfText(content, "MAS SONRISA", 24, 42, 758, true, "1 1 1 rg");
+        PdfText(content, "CLINICA DENTAL", 10, 43, 738, false, "0.82 1 0.97 rg");
+        PdfText(content, "RECIBO DE PAGO", 18, 42, 684, true, "0.04 0.25 0.25 rg");
+        PdfText(content, $"Comprobante  {data.ReceiptNumber}", 10, 42, 660, false, "0.35 0.43 0.45 rg");
+        PdfText(content, $"Fecha  {data.Date:dd/MM/yyyy HH:mm}", 10, 395, 660, false, "0.35 0.43 0.45 rg");
+
+        content.Append("q\n0.94 0.98 0.97 rg\n42 572 528 58 re f\nQ\n");
+        PdfText(content, "PACIENTE", 8, 58, 612, true, "0.04 0.50 0.55 rg");
+        PdfText(content, data.Patient.Length == 0 ? "No indicado" : data.Patient, 13, 58, 590, true, "0.08 0.18 0.18 rg");
+        PdfText(content, $"Tratamiento #{data.TreatmentId}  ·  {data.Treatment}", 10, 58, 548, false, "0.25 0.35 0.36 rg");
+
+        PdfText(content, "DETALLE DE LA ATENCION", 8, 42, 510, true, "0.04 0.50 0.55 rg");
+        PdfText(content, "Cita relacionada", 10, 58, 480, false, "0.35 0.43 0.45 rg");
+        PdfText(content, data.Appointment, 10, 240, 480, true, "0.08 0.18 0.18 rg");
+        PdfText(content, "Metodo de pago", 10, 58, 452, false, "0.35 0.43 0.45 rg");
+        PdfText(content, data.Method, 10, 240, 452, true, "0.08 0.18 0.18 rg");
+        PdfText(content, "Observacion", 10, 58, 424, false, "0.35 0.43 0.45 rg");
+        PdfText(content, string.IsNullOrWhiteSpace(data.Observation) ? "-" : data.Observation!, 10, 240, 424, false, "0.08 0.18 0.18 rg");
+
+        content.Append("q\n0.88 0.96 0.94 rg\n42 330 528 66 re f\nQ\n");
+        PdfText(content, "TOTAL RECIBIDO", 10, 62, 370, true, "0.04 0.35 0.35 rg");
+        PdfText(content, $"$ {data.Amount.ToString("N2", CultureInfo.InvariantCulture)}", 25, 350, 352, true, "0.04 0.50 0.40 rg");
+        PdfText(content, "Pago aplicado al saldo del tratamiento", 9, 62, 345, false, "0.25 0.43 0.40 rg");
+        PdfText(content, "Gracias por confiar en Más Sonrisa", 11, 42, 275, true, "0.04 0.25 0.25 rg");
+        PdfText(content, "Este documento es un recibo interno de pago y no sustituye una factura fiscal.", 8, 42, 62, false, "0.45 0.52 0.53 rg");
+        PdfText(content, "Más Sonrisa  ·  Clínica Dental  ·  Bolivia", 8, 42, 46, false, "0.45 0.52 0.53 rg");
+
         var stream = Encoding.ASCII.GetBytes(content.ToString());
         var objects = new[]
         {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
             $"<< /Length {stream.Length} >>\nstream\n{Encoding.ASCII.GetString(stream)}endstream"
         };
         using var output = new MemoryStream();
@@ -171,6 +191,14 @@ public class PagosController : Controller
             WriteAscii(output, $"{offset:D10} 00000 n \n");
         WriteAscii(output, $"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xrefOffset}\n%%EOF");
         return output.ToArray();
+    }
+
+    private static void PdfText(StringBuilder content, string text, int size, int x, int y, bool bold, string color)
+    {
+        content.Append(color).Append('\n');
+        content.Append("BT\n/").Append(bold ? "F2" : "F1").Append(' ').Append(size).Append(" Tf\n")
+            .Append(x).Append(' ').Append(y).Append(" Td\n(")
+            .Append(EscapePdfText(StripDiacritics(text))).Append(") Tj\nET\n");
     }
 
     private static string EscapePdfText(string value) => value

@@ -3,9 +3,12 @@ using ClinicaDental.Models.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace ClinicaDental.Controllers;
 
+[Authorize(Roles = "Odontologo,Administrador")]
 public class TratamientosController : Controller
 {
     private readonly ClinicaDbContext _context;
@@ -13,11 +16,14 @@ public class TratamientosController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var items = await _context.tratamientos
+        var scope = await GetDentistScopeAsync();
+        var query = _context.tratamientos
             .AsNoTracking()
             .Include(t => t.paciente_navigation)
-            .OrderByDescending(t => t.creado_en)
-            .ToListAsync();
+            .Include(t => t.cita_navigation)
+            .AsQueryable();
+        if (scope.Restricted) query = query.Where(t => t.cita_navigation != null && t.cita_navigation.id_odontologo == scope.DentistId);
+        var items = await query.OrderByDescending(t => t.creado_en).ToListAsync();
         var paidByTreatment = await _context.pagos.AsNoTracking()
             .GroupBy(p => p.id_tratamiento)
             .Select(g => new { Id = g.Key, Total = g.Sum(p => p.monto) })
@@ -48,9 +54,12 @@ public class TratamientosController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(TratamientoCreateViewModel model)
     {
+        var scope = await GetDentistScopeAsync();
         var consulta = await _context.consultas
             .Include(c => c.cita_navigation)
             .FirstOrDefaultAsync(c => c.id_consulta == model.id_consulta);
+        if (scope.Restricted && (!scope.DentistId.HasValue || consulta?.id_odontologo != scope.DentistId.Value))
+            return Forbid();
         var servicio = await _context.servicios.FirstOrDefaultAsync(s => s.id_servicio == model.id_servicio && s.activo);
 
         if (consulta == null || consulta.cita_navigation == null)
@@ -108,9 +117,13 @@ public class TratamientosController : Controller
 
     public async Task<IActionResult> Details(int id)
     {
-        var treatment = await _context.tratamientos
+        var scope = await GetDentistScopeAsync();
+        var treatmentQuery = _context.tratamientos
             .Include(t => t.paciente_navigation)
-            .FirstOrDefaultAsync(t => t.id_tratamiento == id);
+            .Include(t => t.cita_navigation)
+            .Where(t => t.id_tratamiento == id);
+        if (scope.Restricted) treatmentQuery = treatmentQuery.Where(t => t.cita_navigation != null && t.cita_navigation.id_odontologo == scope.DentistId);
+        var treatment = await treatmentQuery.FirstOrDefaultAsync();
         if (treatment == null) return NotFound();
 
         ViewBag.Detalles = await _context.detalle_tratamientos
@@ -135,7 +148,10 @@ public class TratamientosController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AgregarDetalle(int id_tratamiento, int id_servicio, int cantidad, string? pieza_fdi, decimal descuento_item)
     {
-        var treatment = await _context.tratamientos.FirstOrDefaultAsync(t => t.id_tratamiento == id_tratamiento);
+        var scope = await GetDentistScopeAsync();
+        var treatmentQuery = _context.tratamientos.Include(t => t.cita_navigation).Where(t => t.id_tratamiento == id_tratamiento);
+        if (scope.Restricted) treatmentQuery = treatmentQuery.Where(t => t.cita_navigation != null && t.cita_navigation.id_odontologo == scope.DentistId);
+        var treatment = await treatmentQuery.FirstOrDefaultAsync();
         var service = await _context.servicios.FirstOrDefaultAsync(s => s.id_servicio == id_servicio && s.activo);
         if (treatment == null) return NotFound();
         if (treatment.estado == "ANULADO" || treatment.estado == "COMPLETADO")
@@ -183,7 +199,10 @@ public class TratamientosController : Controller
     {
         var detail = await _context.detalle_tratamientos.FirstOrDefaultAsync(d => d.id_detalle_tratamiento == id_detalle && d.id_tratamiento == id_tratamiento);
         if (detail == null) return NotFound();
-        var treatment = await _context.tratamientos.FirstOrDefaultAsync(t => t.id_tratamiento == id_tratamiento);
+        var scope = await GetDentistScopeAsync();
+        var treatmentQuery = _context.tratamientos.Include(t => t.cita_navigation).Where(t => t.id_tratamiento == id_tratamiento);
+        if (scope.Restricted) treatmentQuery = treatmentQuery.Where(t => t.cita_navigation != null && t.cita_navigation.id_odontologo == scope.DentistId);
+        var treatment = await treatmentQuery.FirstOrDefaultAsync();
         if (treatment == null) return NotFound();
         if (treatment.estado == "ANULADO" || treatment.estado == "COMPLETADO")
         {
@@ -209,11 +228,13 @@ public class TratamientosController : Controller
 
     private async Task LoadCreateOptions(int? consultaId, int? servicioId, string? selectedTooth = null)
     {
+        var scope = await GetDentistScopeAsync();
         var nowUtc = ClinicTime.ToUtc(ClinicTime.Now);
         var consultas = await _context.consultas
             .AsNoTracking()
             .Include(c => c.cita_navigation).ThenInclude(c => c!.paciente_navigation)
             .Where(c => c.fecha_atencion <= nowUtc &&
+                (!scope.Restricted || c.id_odontologo == scope.DentistId) &&
                 (!_context.tratamientos.Any(t => t.id_consulta == c.id_consulta) || c.id_consulta == consultaId))
             .OrderByDescending(c => c.fecha_atencion)
             .ToListAsync();
@@ -243,6 +264,17 @@ public class TratamientosController : Controller
             }
         }
         ViewBag.Piezas = new SelectList(teeth, "Value", "Text", selectedTooth);
+    }
+
+    private async Task<(bool Restricted, int? DentistId)> GetDentistScopeAsync()
+    {
+        if (!User.IsInRole("Odontologo") || User.IsInRole("Administrador")) return (false, null);
+        var authIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(authIdValue, out var authId)) return (true, null);
+        var dentistId = await _context.odontologos.AsNoTracking()
+            .Where(o => o.usuario_navigation != null && o.usuario_navigation.auth_id == authId && o.activo)
+            .Select(o => (int?)o.id_odontologo).FirstOrDefaultAsync();
+        return (true, dentistId);
     }
 
     private async Task RecalculateTotalsAsync(tratamiento treatment)

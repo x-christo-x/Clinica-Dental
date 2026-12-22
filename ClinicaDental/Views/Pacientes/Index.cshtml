@@ -2,11 +2,12 @@
 @{
     ViewData["Title"] = "Pacientes";
     var tutores = ViewBag.TutoresPrincipales as IDictionary<int, responsable> ?? new Dictionary<int, responsable>();
+    var canManage = User.IsInRole("Administrador") || User.IsInRole("Secretaria");
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>Pacientes</h2>
-    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Nuevo Paciente</a>
+    @if (canManage) { <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Nuevo Paciente</a> }
 </div>
 
 <form method="get" class="row g-2 mb-3">
@@ -60,8 +61,11 @@
                         </td>
                         <td class="text-end">
                             <a asp-action="Details" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-info">Ver</a>
-                            <a asp-action="Edit" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-primary">Editar</a>
-                            <a asp-action="Delete" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                            @if (canManage)
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-primary">Editar</a>
+                                <a asp-action="Delete" asp-route-id="@item.id_paciente" class="btn btn-sm btn-outline-danger">Eliminar</a>
+                            }
                         </td>
                     </tr>
                 }

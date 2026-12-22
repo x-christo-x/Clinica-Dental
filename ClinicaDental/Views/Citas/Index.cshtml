@@ -1,6 +1,6 @@
 @model ClinicaDental.Models.AppointmentCalendarViewModel
-@{ ViewData["Title"] = "Agenda de citas"; var prev = Model.Month.AddMonths(-1); var next = Model.Month.AddMonths(1); }
-<div class="page-heading"><div><p class="eyebrow">Agenda clínica</p><h1>Citas</h1><p class="muted-lead">Elige un día para ver las citas pendientes.</p></div><a asp-action="Create" class="button button-primary button-large"><span aria-hidden="true">＋</span> Agendar cita</a></div>
+@{ ViewData["Title"] = "Agenda de citas"; var prev = Model.Month.AddMonths(-1); var next = Model.Month.AddMonths(1); var canManage = User.IsInRole("Administrador") || User.IsInRole("Secretaria"); }
+<div class="page-heading"><div><p class="eyebrow">Agenda clínica</p><h1>Citas</h1><p class="muted-lead">Elige un día para ver las citas pendientes.</p></div>@if (canManage) {<a asp-action="Create" class="button button-primary button-large"><span aria-hidden="true">＋</span> Agendar cita</a>}</div>
 <div class="calendar-layout">
     <section class="calendar-panel" aria-label="Calendario de citas">
         <div class="calendar-toolbar">

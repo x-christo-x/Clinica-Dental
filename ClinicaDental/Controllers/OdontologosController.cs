@@ -9,6 +9,7 @@ using System.Text;
 
 namespace ClinicaDental.Controllers
 {
+    [Authorize(Roles = "Administrador")]
     public class OdontologosController : Controller
     {
         private readonly ClinicaDbContext _context;

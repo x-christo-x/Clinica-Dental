@@ -215,3 +215,78 @@ body:not(.landing-body) .table-responsive>.table { margin-bottom:0; }
 .role-actions a { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding:.6rem .85rem; border:1px solid #b4e1d5; border-radius:10px; background:#fff; color:#16473d; font-weight:750; text-decoration:none; }
 .role-actions a:hover,.role-actions a:focus-visible { background:#f3ad19; border-color:#f3ad19; color:#17322c; }
 .portal-upload-preview:not([hidden]) { display:block; width:100%; max-width:260px; height:140px; object-fit:contain; border:1px solid var(--line); border-radius:10px; background:#f1f8f5; }
+.button-whatsapp { background:#25d366; border-color:#25d366; color:#073b20; }
+.button-whatsapp:hover,.button-whatsapp:focus-visible { background:#1fb858; border-color:#1fb858; color:#fff; }
+
+/* Portal del paciente: lectura clara, jerarquía y adaptación móvil */
+.portal-page { width:min(1200px,100%); margin:0 auto; padding:clamp(1rem,3vw,2rem) 1rem 3rem; font-size:16px; }
+.portal-page .page-heading { margin-bottom:1.25rem; }
+.portal-page .patient-welcome { min-width:0; }
+.portal-page .patient-welcome h1 { font-size:clamp(1.55rem,3vw,2.15rem); }
+.portal-page .patient-welcome p:last-child,.portal-hint,.portal-page .form-text { font-size:14px; line-height:1.55; }
+.portal-actions { justify-content:flex-end; }
+.portal-card { background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 10px 34px #17434d0a; }
+.portal-person { max-width:none; padding:clamp(1rem,3vw,1.5rem); }
+.portal-patient-header { display:flex; align-items:center; justify-content:flex-start; gap:.9rem; padding-bottom:1rem; border-bottom:1px solid var(--line); }
+.portal-avatar-initials { display:grid; place-items:center; flex:0 0 58px; width:58px; height:58px; border-radius:50%; background:var(--teal); color:#fff; font-size:1.25rem; font-weight:850; letter-spacing:.04em; }
+.portal-patient-identity { min-width:0; }
+.portal-patient-identity h2 { margin:.1rem 0 .2rem; font-size:clamp(1.2rem,2vw,1.5rem); }
+.portal-patient-identity p:last-child { margin:0; color:var(--muted); }
+.portal-columns { display:grid; grid-template-columns:minmax(0,2fr) minmax(280px,1fr); gap:1rem; margin-top:1rem; }
+.portal-main-column { display:contents; }
+.portal-section-card,.portal-guardians-section { margin:0; padding:1rem; border:1px solid #e0ecea; border-radius:14px; background:#fff; }
+.portal-appointments-section { grid-column:1; grid-row:1; }
+.portal-odontogram-section { grid-column:1; grid-row:2; }
+.portal-guardians-section { grid-column:1; grid-row:3; }
+.portal-notifications-section { grid-column:2; grid-row:1; }
+.portal-documents-section { grid-column:2; grid-row:2 / span 2; }
+.portal-section-card .subsection-title { margin-bottom:.55rem; }
+.portal-section-card .subsection-title h3 { font-size:1.15rem; }
+.portal-empty-state { display:grid; justify-items:center; gap:.45rem; max-width:none; padding:3rem 1.5rem; text-align:center; }
+.portal-empty-state h2 { margin:.2rem 0 0; font-size:1.35rem; }
+.portal-empty-state p { max-width:520px; margin:0 0 .8rem; color:var(--muted); }
+.portal-empty-icon,.portal-empty-inline > span { display:grid; place-items:center; color:var(--teal); font-size:2.1rem; }
+.portal-empty-inline { display:grid; justify-items:center; gap:.4rem; margin-top:1rem; padding:1.25rem .75rem; border:1px dashed #b7d8d2; border-radius:12px; background:#f8fcfb; text-align:center; }
+.portal-empty-inline p { margin:0 0 .35rem; color:var(--muted); }
+.button-small { min-height:38px!important; padding:.45rem .7rem!important; font-size:.9rem!important; }
+.portal-content-form { display:grid; gap:.8rem; }
+.portal-phone-field { display:grid; gap:.35rem; }
+.portal-phone-field input { width:min(100%,230px); min-height:44px; }
+.portal-visibility { display:flex; align-items:flex-start; gap:.55rem; line-height:1.45; }
+.portal-visibility input { flex:0 0 19px; width:19px; height:19px; margin-top:.1rem; accent-color:var(--teal); }
+.portal-dropzone { display:grid; justify-items:center; gap:.3rem; margin-bottom:.8rem; padding:1.25rem .8rem; border:1.5px dashed #8ecac0; border-radius:13px; background:#f5fbf9; color:var(--muted); text-align:center; }
+.portal-dropzone > i { color:var(--teal); font-size:2rem; }
+.portal-dropzone strong { color:var(--ink); }
+.portal-dropzone.is-dragging { border-color:var(--teal); background:#e5f6f2; box-shadow:0 0 0 3px #0b9c8a22; }
+.portal-file-input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.portal-file-meta { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:.7rem; }
+.portal-file-meta .button { white-space:nowrap; }
+.odontogram-placeholder { display:grid; gap:.8rem; margin-top:.8rem; padding:1rem; border:1px solid #dce6e5; border-radius:14px; background:#f4f6f6; text-align:center; }
+.odontogram-placeholder-teeth { display:grid; grid-template-columns:repeat(16,minmax(24px,1fr)); gap:.35rem; }
+.odontogram-placeholder-teeth span { display:grid; place-items:center; min-height:30px; border:1px solid #c7d0d0; border-radius:7px; background:#e3e8e8; color:#7d8989; font-size:.75rem; font-weight:700; }
+.odontogram-placeholder p { margin:0; color:#6c7b7c; font-size:14px; }
+.button-whatsapp { background:#fff; border-color:#25d366; color:#168b45; }
+.button-whatsapp:hover,.button-whatsapp:focus-visible { background:#25d366; border-color:#25d366; color:#073b20; }
+.portal-request-card { width:min(900px,100%); max-width:none; }
+.portal-time-slot-field { max-width:430px; margin-top:1rem; }
+.portal-time-slot-field select:disabled { color:#6b7b7b; background:#f6f9f8; }
+@media (max-width:800px) {
+    .portal-page { padding-inline:.75rem; }
+    .portal-page-heading { align-items:stretch; }
+    .portal-actions { justify-content:flex-start; }
+    .portal-columns { grid-template-columns:1fr; }
+    .portal-appointments-section,.portal-odontogram-section,.portal-guardians-section,.portal-notifications-section,.portal-documents-section { grid-column:1; grid-row:auto; }
+    .portal-appointments-section { order:1; }
+    .portal-odontogram-section { order:2; }
+    .portal-guardians-section { order:3; }
+    .portal-notifications-section { order:4; }
+    .portal-documents-section { order:5; }
+    .odontogram-placeholder-teeth { grid-template-columns:repeat(8,minmax(24px,1fr)); }
+}
+@media (max-width:520px) {
+    .portal-actions .button { width:100%; justify-content:center; }
+    .portal-patient-header { align-items:flex-start; }
+    .portal-avatar-initials { flex-basis:48px; width:48px; height:48px; font-size:1.05rem; }
+    .portal-file-meta { grid-template-columns:1fr; }
+    .portal-file-meta .button { width:100%; }
+}

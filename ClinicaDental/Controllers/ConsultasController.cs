@@ -4,9 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using ClinicaDental.Services;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace ClinicaDental.Controllers
 {
+    [Authorize(Roles = "Odontologo,Administrador")]
     public class ConsultasController : Controller
     {
         private readonly ClinicaDbContext _context;
@@ -18,25 +21,28 @@ namespace ClinicaDental.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var list = await _context.consultas
+            var scope = await GetDentistScopeAsync();
+            var query = _context.consultas
                 .Include(c => c.cita_navigation)
                 .Include(c => c.odontologo_navigation)
                 .Include(c => c.historia_clinica_navigation!)
-                    .ThenInclude(h => h.paciente_navigation)
-                .OrderByDescending(c => c.fecha_atencion)
-                .ToListAsync();
+                    .ThenInclude(h => h.paciente_navigation).AsQueryable();
+            if (scope.Restricted) query = query.Where(c => c.id_odontologo == scope.DentistId);
+            var list = await query.OrderByDescending(c => c.fecha_atencion).ToListAsync();
 
             return View(list);
         }
 
         public async Task<IActionResult> Details(int id)
         {
-            var consulta = await _context.consultas
+            var scope = await GetDentistScopeAsync();
+            var consultaQuery = _context.consultas
                 .Include(c => c.cita_navigation)
                 .Include(c => c.odontologo_navigation)
                 .Include(c => c.historia_clinica_navigation!)
-                    .ThenInclude(h => h.paciente_navigation)
-                .FirstOrDefaultAsync(c => c.id_consulta == id);
+                    .ThenInclude(h => h.paciente_navigation).Where(c => c.id_consulta == id);
+            if (scope.Restricted) consultaQuery = consultaQuery.Where(c => c.id_odontologo == scope.DentistId);
+            var consulta = await consultaQuery.FirstOrDefaultAsync();
 
             if (consulta == null) return NotFound();
 
@@ -71,10 +77,13 @@ namespace ClinicaDental.Controllers
 
         public async Task<IActionResult> Create(int? citaId)
         {
+            var scope = await GetDentistScopeAsync();
             var model = new consulta { fecha_atencion = ClinicTime.Now };
             if (citaId.HasValue)
             {
-                var cita = await _context.citas.FindAsync(citaId.Value);
+                var citaQuery = _context.citas.Where(c => c.id_cita == citaId.Value);
+                if (scope.Restricted) citaQuery = citaQuery.Where(c => c.id_odontologo == scope.DentistId);
+                var cita = await citaQuery.FirstOrDefaultAsync();
                 if (cita != null)
                 {
                     model.id_cita = cita.id_cita;
@@ -96,9 +105,12 @@ namespace ClinicaDental.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(consulta model)
         {
+            var scope = await GetDentistScopeAsync();
             var cita = await _context.citas.Include(c => c.paciente_navigation)
                 .Include(c => c.odontologo_navigation).ThenInclude(o => o!.especialidad_navigation)
                 .FirstOrDefaultAsync(c => c.id_cita == model.id_cita);
+            if (scope.Restricted && (!scope.DentistId.HasValue || cita?.id_odontologo != scope.DentistId.Value))
+                return Forbid();
             if (cita == null)
                 ModelState.AddModelError(nameof(model.id_cita), "Seleccione una cita válida.");
             else
@@ -154,7 +166,9 @@ namespace ClinicaDental.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AgregarDiagnostico(int id_consulta, string? codigo_cie, string descripcion)
         {
-            if (!await _context.consultas.AnyAsync(c => c.id_consulta == id_consulta)) return NotFound();
+            var scope = await GetDentistScopeAsync();
+            var ownsConsultation = await _context.consultas.AnyAsync(c => c.id_consulta == id_consulta && (!scope.Restricted || c.id_odontologo == scope.DentistId));
+            if (!ownsConsultation) return NotFound();
             if (string.IsNullOrWhiteSpace(descripcion))
             {
                 TempData["Error"] = "La descripción del diagnóstico es obligatoria.";
@@ -181,7 +195,10 @@ namespace ClinicaDental.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AgregarOdontograma(int id_consulta, int id_historia_clinica, string tipo_denticion, string pieza_fdi, string zona_cara, string estado_pieza, string prioridad, string? observacion)
         {
-            var consulta = await _context.consultas.FirstOrDefaultAsync(c => c.id_consulta == id_consulta);
+            var scope = await GetDentistScopeAsync();
+            var consultaQuery = _context.consultas.Where(c => c.id_consulta == id_consulta);
+            if (scope.Restricted) consultaQuery = consultaQuery.Where(c => c.id_odontologo == scope.DentistId);
+            var consulta = await consultaQuery.FirstOrDefaultAsync();
             if (consulta == null) return NotFound();
             if (consulta.id_historia_clinica != id_historia_clinica)
             {
@@ -222,12 +239,14 @@ namespace ClinicaDental.Controllers
 
         private async Task LoadDropdowns(int? citaId = null, int? historiaId = null, int? odontologoId = null)
         {
-        var nowUtc = ClinicTime.ToUtc(ClinicTime.Now);
+            var scope = await GetDentistScopeAsync();
+            var nowUtc = ClinicTime.ToUtc(ClinicTime.Now);
             var citasSinConsulta = await _context.citas
             .AsNoTracking()
             .Include(c => c.paciente_navigation)
             .Where(c => c.fecha_hora_inicio <= nowUtc &&
                 c.estado != "CANCELADA" && c.estado != "NO ASISTIÓ" &&
+                (!scope.Restricted || c.id_odontologo == scope.DentistId) &&
                 (!_context.consultas.Any(x => x.id_cita == c.id_cita) || c.id_cita == citaId))
             .OrderByDescending(c => c.fecha_hora_inicio)
             .ToListAsync();
@@ -240,6 +259,17 @@ namespace ClinicaDental.Controllers
         }).ToList();
 
         ViewBag.Citas = citaOptions;
+        }
+
+        private async Task<(bool Restricted, int? DentistId)> GetDentistScopeAsync()
+        {
+            if (!User.IsInRole("Odontologo") || User.IsInRole("Administrador")) return (false, null);
+            var authIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(authIdValue, out var authId)) return (true, null);
+            var dentistId = await _context.odontologos.AsNoTracking()
+                .Where(o => o.usuario_navigation != null && o.usuario_navigation.auth_id == authId && o.activo)
+                .Select(o => (int?)o.id_odontologo).FirstOrDefaultAsync();
+            return (true, dentistId);
         }
     }
 }

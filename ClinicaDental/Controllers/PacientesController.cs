@@ -2,9 +2,12 @@ using ClinicaDental.Models;
 using ClinicaDental.Models.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace ClinicaDental.Controllers
 {
+    [Authorize(Roles = "Secretaria,Odontologo,Administrador")]
     public class PacientesController : Controller
     {
         private readonly ClinicaDbContext _context;
@@ -19,6 +22,9 @@ namespace ClinicaDental.Controllers
         public async Task<IActionResult> Index(string? buscar)
         {
             var query = _context.pacientes.AsQueryable();
+            var scope = await GetDentistScopeAsync();
+            if (scope.Restricted)
+                query = query.Where(p => _context.citas.Any(c => c.id_paciente == p.id_paciente && c.id_odontologo == scope.DentistId));
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
@@ -49,7 +55,11 @@ namespace ClinicaDental.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var paciente = await _context.pacientes.FirstOrDefaultAsync(p => p.id_paciente == id);
+            var scope = await GetDentistScopeAsync();
+            var patientQuery = _context.pacientes.Where(p => p.id_paciente == id);
+            if (scope.Restricted)
+                patientQuery = patientQuery.Where(p => _context.citas.Any(c => c.id_paciente == p.id_paciente && c.id_odontologo == scope.DentistId));
+            var paciente = await patientQuery.FirstOrDefaultAsync();
             if (paciente == null) return NotFound();
 
             ViewBag.HistoriaClinica = await _context.historias_clinicas
@@ -75,6 +85,7 @@ namespace ClinicaDental.Controllers
             return View(paciente);
         }
 
+        [Authorize(Roles = "Secretaria,Administrador")]
         public IActionResult Create()
         {
             return View(new paciente { fecha_nacimiento = DateTime.Today.AddYears(-25) });
@@ -82,6 +93,7 @@ namespace ClinicaDental.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Secretaria,Administrador")]
         public async Task<IActionResult> Create(paciente model)
         {
             if (model.fecha_nacimiento == default || model.fecha_nacimiento.Date > ClinicTime.Now.Date)
@@ -123,6 +135,7 @@ namespace ClinicaDental.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = "Secretaria,Administrador")]
         public async Task<IActionResult> Edit(int id)
         {
             var paciente = await _context.pacientes.FindAsync(id);
@@ -133,6 +146,7 @@ namespace ClinicaDental.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Secretaria,Administrador")]
         public async Task<IActionResult> Edit(int id, paciente model)
         {
             if (id != model.id_paciente) return BadRequest();
@@ -173,6 +187,7 @@ namespace ClinicaDental.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
+        [Authorize(Roles = "Secretaria,Administrador")]
         public async Task<IActionResult> UploadFile(int id, IFormFile? file, string categoria)
         {
             if (file == null) { TempData["Error"] = "Selecciona un archivo antes de subirlo."; return RedirectToAction(nameof(Details), new { id }); }
@@ -191,6 +206,7 @@ namespace ClinicaDental.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
+        [Authorize(Roles = "Secretaria,Administrador")]
         public async Task<IActionResult> DeleteFile(int id, int patientId)
         {
             try
@@ -278,6 +294,7 @@ namespace ClinicaDental.Controllers
             model.tutor_consentimiento = association.consentimiento_firmado;
         }
 
+        [Authorize(Roles = "Secretaria,Administrador")]
         public async Task<IActionResult> Delete(int id)
         {
             var paciente = await _context.pacientes.FindAsync(id);
@@ -287,6 +304,7 @@ namespace ClinicaDental.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Secretaria,Administrador")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var paciente = await _context.pacientes.FindAsync(id);
@@ -322,6 +340,17 @@ namespace ClinicaDental.Controllers
             var edad = hoy.Year - nacimiento.Year;
             if (nacimiento.Date > hoy.AddYears(-edad)) edad--;
             return edad < 18;
+        }
+
+        private async Task<(bool Restricted, int? DentistId)> GetDentistScopeAsync()
+        {
+            if (!User.IsInRole("Odontologo") || User.IsInRole("Administrador")) return (false, null);
+            var authIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!Guid.TryParse(authIdValue, out var authId)) return (true, null);
+            var dentistId = await _context.odontologos.AsNoTracking()
+                .Where(o => o.usuario_navigation != null && o.usuario_navigation.auth_id == authId && o.activo)
+                .Select(o => (int?)o.id_odontologo).FirstOrDefaultAsync();
+            return (true, dentistId);
         }
     }
 }
